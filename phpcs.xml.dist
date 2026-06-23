@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<ruleset name="Tokenwise">
+	<description>Coding standards for the Tokenwise plugin.</description>
+
+	<file>.</file>
+
+	<!-- Only sniff PHP. -->
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg name="parallel" value="8"/>
+	<arg value="ps"/>
+
+	<!-- Third-party, generated, and non-shipped paths. -->
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/vendor-prefixed/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/_planning/*</exclude-pattern>
+	<exclude-pattern>/tests/fixtures/*</exclude-pattern>
+
+	<rule ref="WordPress"/>
+	<rule ref="WordPress-Docs"/>
+
+	<config name="minimum_supported_wp_version" value="6.6"/>
+	<config name="testVersion" value="8.1-"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="tokenwise"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="tokenwise"/>
+				<element value="Tokenwise"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

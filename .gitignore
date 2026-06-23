@@ -1,0 +1,25 @@
+# Composer (unscoped) dependencies — the scoped copy in vendor-prefixed/ IS committed.
+/vendor/
+composer.lock
+
+# Node
+/node_modules/
+
+# Build artifacts
+/build/
+/dist/
+*.zip
+
+# Tooling caches
+.phpcs.cache
+.phpunit.result.cache
+.phpunit.cache/
+
+# Internal planning / strategy notes — never published.
+/docs/
+/_planning/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

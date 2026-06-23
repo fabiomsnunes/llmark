@@ -1,0 +1,17 @@
+# Files and folders excluded from the WordPress.org distribution build.
+/docs
+/tests
+/.github
+/node_modules
+/vendor
+.distignore
+.gitignore
+.editorconfig
+.phpcs.cache
+.phpunit.result.cache
+composer.json
+composer.lock
+phpcs.xml.dist
+phpunit.xml.dist
+scoper.inc.php
+*.zip
