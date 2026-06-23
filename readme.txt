@@ -58,7 +58,7 @@ The `.md` URLs use distinct cache keys and are the most robust surface behind ca
 
 = Does the plugin phone home? =
 
-No. Tokenwise sends no data to any external service. The only outbound request it can make is the optional, admin-initiated "Edge conversion check", which fetches *your own* site URL to detect whether a CDN is already converting Markdown.
+No. Tokenwise sends no data to any external service.
 
 == Screenshots ==
 
@@ -68,7 +68,7 @@ No. Tokenwise sends no data to any external service. The only outbound request i
 == Changelog ==
 
 = 1.0.0 =
-* Initial release: three request surfaces (`.md`, `?output_format=md`, `Accept`), eligibility gate, content conversion with safe frontmatter, discovery hints, lazy cache with invalidation, archive link-lists, optional `llms.txt`, WooCommerce-aware Markdown, settings screen and edge-conversion diagnostic.
+* Initial release: three request surfaces (`.md`, `?output_format=md`, `Accept`), eligibility gate, content conversion with safe frontmatter, discovery hints, lazy cache with invalidation, archive link-lists, optional `llms.txt`, WooCommerce-aware Markdown and a settings screen.
 
 == Upgrade Notice ==
 

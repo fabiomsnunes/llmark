@@ -53,7 +53,6 @@ final class HeadersTest extends TestCase {
 		$this->assertSame( 'text/markdown; charset=utf-8', $headers['Content-Type'] );
 		$this->assertSame( 'nosniff', $headers['X-Content-Type-Options'] );
 		$this->assertSame( 'Accept', $headers['Vary'] );
-		$this->assertSame( '1', $headers['X-Tokenwise'] );
 		$this->assertSame( '<https://example.test/post/>; rel="canonical"', $headers['Link'] );
 		$this->assertSame( '3', $headers['x-markdown-tokens'] );
 		$this->assertSame( '40', $headers['x-original-tokens'] );

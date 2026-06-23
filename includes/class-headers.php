@@ -2,9 +2,8 @@
 /**
  * Response headers for Markdown variants.
  *
- * Mirrors Cloudflare's "Markdown for Agents" header shape (token counts,
- * `Vary: Accept`, a canonical link back to the HTML) and adds the
- * `X-Tokenwise: 1` marker the edge-conversion diagnostic relies on.
+ * Mirrors Cloudflare's "Markdown for Agents" header shape: token counts,
+ * `Vary: Accept`, and a canonical link back to the HTML.
  *
  * @package Tokenwise
  */
@@ -51,7 +50,6 @@ final class Headers {
 			'Content-Type'           => 'text/markdown; charset=utf-8',
 			'X-Content-Type-Options' => 'nosniff',
 			'Vary'                   => 'Accept',
-			'X-Tokenwise'            => '1',
 		);
 
 		if ( '' !== $canonical_url ) {

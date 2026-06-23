@@ -160,13 +160,6 @@ final class Plugin {
 	}
 
 	/**
-	 * Shared edge-conversion diagnostic.
-	 */
-	public function diagnostic(): Diagnostic {
-		return $this->services['diagnostic'] ??= new Diagnostic( $this->options() );
-	}
-
-	/**
 	 * Register hooks and wire components. Runs once on `plugins_loaded`.
 	 */
 	public function boot(): void {
@@ -184,7 +177,6 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			$this->settings()->register();
-			$this->diagnostic()->register();
 		}
 
 		/**

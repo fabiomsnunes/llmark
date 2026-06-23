@@ -70,7 +70,6 @@ final class Llms_Txt {
 
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		header( 'X-Content-Type-Options: nosniff' );
-		header( 'X-Tokenwise: 1' );
 		status_header( 200 );
 		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text/plain llms.txt body.
 		exit;
