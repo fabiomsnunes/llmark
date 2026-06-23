@@ -69,15 +69,35 @@ final class Settings {
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'add_meta_boxes', array( $this, 'add_exclude_meta_box' ) );
 		add_action( 'save_post', array( $this, 'save_meta_box' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( PLUGIN_FILE ), array( $this, 'add_action_links' ) );
 	}
 
 	/**
-	 * Add the "Markdown" screen under the Settings menu.
+	 * Prepend a "Settings" link to the plugin's row on the Plugins screen.
+	 *
+	 * @param mixed $links Existing action links.
+	 * @return array<int|string,string>
+	 */
+	public function add_action_links( $links ): array {
+		$links = is_array( $links ) ? $links : array();
+
+		$settings_link = sprintf(
+			'<a href="%s">%s</a>',
+			esc_url( admin_url( 'options-general.php?page=' . self::PAGE_SLUG ) ),
+			esc_html__( 'Settings', 'tokenwise' )
+		);
+		array_unshift( $links, $settings_link );
+
+		return $links;
+	}
+
+	/**
+	 * Add the "Tokenwise" screen under the Settings menu.
 	 */
 	public function add_settings_page(): void {
 		add_options_page(
 			esc_html__( 'Tokenwise Markdown', 'tokenwise' ),
-			esc_html__( 'Markdown', 'tokenwise' ),
+			esc_html__( 'Tokenwise', 'tokenwise' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render_page' )
@@ -236,6 +256,7 @@ final class Settings {
 				<?php if ( '' !== $description ) : ?>
 					<p class="description"><?php echo esc_html( $description ); ?></p>
 				<?php endif; ?>
+				<?php $this->render_toggle_help( $key, $checked ); ?>
 				<br />
 			<?php endforeach; ?>
 		</fieldset>
@@ -430,6 +451,33 @@ final class Settings {
 		);
 
 		return $descriptions[ $key ] ?? '';
+	}
+
+	/**
+	 * Extended, HTML help block shown beneath specific toggles (currently only
+	 * llms.txt, which needs a live link plus an explainer and a caveat notice).
+	 *
+	 * @param string $key     Toggle key.
+	 * @param bool   $enabled Whether the toggle is currently saved as on.
+	 */
+	private function render_toggle_help( string $key, bool $enabled ): void {
+		if ( 'llms_txt' !== $key ) {
+			return;
+		}
+		?>
+		<p class="description">
+			<?php esc_html_e( 'Serves a virtual /llms.txt index of your Markdown content for AI assistants.', 'tokenwise' ); ?>
+			<?php if ( $enabled ) : ?>
+				<a href="<?php echo esc_url( home_url( '/llms.txt' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View your llms.txt', 'tokenwise' ); ?></a>
+			<?php endif; ?>
+		</p>
+		<details class="tokenwise-help">
+			<summary><?php esc_html_e( 'What is llms.txt?', 'tokenwise' ); ?></summary>
+			<p class="description"><?php esc_html_e( 'A Markdown file at the root of your site that helps AI assistants (ChatGPT, Claude, Gemini…) discover your key content.', 'tokenwise' ); ?></p>
+			<p class="description"><?php esc_html_e( 'It is generated on the fly, so there is no file to maintain. If you upload a real llms.txt to your site root, your web server serves that instead. Tokenwise takes precedence over other plugins that output a virtual llms.txt.', 'tokenwise' ); ?></p>
+			<p class="description"><em><?php esc_html_e( 'Not yet officially supported by the major AI platforms — publishing it now is a low-cost way to future-proof your site.', 'tokenwise' ); ?></em></p>
+		</details>
+		<?php
 	}
 
 	/**
