@@ -118,6 +118,15 @@ final class ConverterTest extends TestCase {
 		$this->assertStringContainsString( 'Hello', $result );
 		$this->assertStringNotContainsString( '<', $result );
 	}
+
+	public function test_fallback_preserves_paragraph_boundaries(): void {
+		Functions\when( 'wp_strip_all_tags' )->alias(
+			static fn ( string $text ) => trim( tokenwise_test_strip_tags( $text ) )
+		);
+		$converter = new FallbackOnlyConverter( new Options() );
+		$result    = $converter->convert( '<p>First para</p><p>Second para</p>' );
+		$this->assertStringContainsString( "First para\n\nSecond para", $result );
+	}
 }
 
 /**
