@@ -74,6 +74,20 @@ final class Plugin {
 	}
 
 	/**
+	 * Shared HTML→Markdown converter.
+	 */
+	public function converter(): Converter {
+		return $this->services['converter'] ??= new Converter( $this->options() );
+	}
+
+	/**
+	 * Shared YAML frontmatter emitter.
+	 */
+	public function frontmatter(): Frontmatter {
+		return $this->services['frontmatter'] ??= new Frontmatter();
+	}
+
+	/**
 	 * Register hooks and wire components. Runs once on `plugins_loaded`.
 	 */
 	public function boot(): void {

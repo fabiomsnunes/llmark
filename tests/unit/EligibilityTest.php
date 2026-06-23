@@ -130,9 +130,9 @@ final class EligibilityTest extends TestCase {
 	public function test_aioseo_noindex_blocks(): void {
 		require_once dirname( __DIR__ ) . '/stubs/aioseo-post.php';
 		Functions\when( 'aioseo' )->justReturn( true );
-		$aioseo_post                 = new \stdClass();
-		$aioseo_post->robots_default = false; // Custom robots in effect.
-		$aioseo_post->robots_noindex = true;
+		$aioseo_post                             = new \stdClass();
+		$aioseo_post->robots_default             = false; // Custom robots in effect.
+		$aioseo_post->robots_noindex             = true;
 		\AIOSEO\Plugin\Common\Models\Post::$next = $aioseo_post;
 
 		$this->make_post( 'post' );
@@ -144,9 +144,9 @@ final class EligibilityTest extends TestCase {
 	public function test_aioseo_default_robots_does_not_block(): void {
 		require_once dirname( __DIR__ ) . '/stubs/aioseo-post.php';
 		Functions\when( 'aioseo' )->justReturn( true );
-		$aioseo_post                 = new \stdClass();
-		$aioseo_post->robots_default = true; // Site defaults — AIOSEO not forcing noindex.
-		$aioseo_post->robots_noindex = true;
+		$aioseo_post                             = new \stdClass();
+		$aioseo_post->robots_default             = true; // Site defaults — AIOSEO not forcing noindex.
+		$aioseo_post->robots_noindex             = true;
 		\AIOSEO\Plugin\Common\Models\Post::$next = $aioseo_post;
 
 		$this->make_post( 'post' );

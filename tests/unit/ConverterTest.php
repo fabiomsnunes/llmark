@@ -1,0 +1,130 @@
+<?php
+/**
+ * Golden-file conversion tests plus the plain-text fallback.
+ *
+ * @package Tokenwise
+ */
+
+declare( strict_types=1 );
+
+namespace Tokenwise\Tests\Unit;
+
+use Brain\Monkey;
+use Brain\Monkey\Functions;
+use PHPUnit\Framework\TestCase;
+use Tokenwise\Converter;
+use Tokenwise\Options;
+
+/**
+ * A converter that pretends the bundled library is missing.
+ */
+final class FallbackOnlyConverter extends Converter {
+	protected function is_library_available(): bool {
+		return false;
+	}
+}
+
+/**
+ * @covers \Tokenwise\Converter
+ */
+final class ConverterTest extends TestCase {
+
+	private Converter $converter;
+
+	protected function setUp(): void {
+		parent::setUp();
+		Monkey\setUp();
+		// Options reads get_option; return defaults.
+		Functions\when( 'get_option' )->justReturn( array() );
+		$this->converter = new Converter( new Options() );
+	}
+
+	protected function tearDown(): void {
+		Monkey\tearDown();
+		parent::tearDown();
+	}
+
+	public function test_headings_use_atx_style(): void {
+		$this->assertSame(
+			"# Title\n",
+			$this->converter->convert( '<h1>Title</h1>' )
+		);
+	}
+
+	public function test_emphasis_and_links(): void {
+		$this->assertSame(
+			"Read **this** and *that* at [home](https://example.com).\n",
+			$this->converter->convert( '<p>Read <strong>this</strong> and <em>that</em> at <a href="https://example.com">home</a>.</p>' )
+		);
+	}
+
+	public function test_unordered_list(): void {
+		$this->assertSame(
+			"- One\n- Two\n",
+			$this->converter->convert( '<ul><li>One</li><li>Two</li></ul>' )
+		);
+	}
+
+	public function test_gfm_table(): void {
+		$markdown = $this->converter->convert(
+			'<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>'
+		);
+		$this->assertStringContainsString( '| A | B |', $markdown );
+		$this->assertStringContainsString( '| 1 | 2 |', $markdown );
+	}
+
+	public function test_language_aware_fenced_code(): void {
+		$markdown = $this->converter->convert(
+			'<pre><code class="language-php">echo 1;</code></pre>'
+		);
+		$this->assertStringContainsString( '```php', $markdown );
+		$this->assertStringContainsString( 'echo 1;', $markdown );
+	}
+
+	public function test_blockquote(): void {
+		$this->assertSame(
+			"> Quoted.\n",
+			$this->converter->convert( '<blockquote><p>Quoted.</p></blockquote>' )
+		);
+	}
+
+	public function test_scripts_and_styles_are_removed(): void {
+		$markdown = $this->converter->convert(
+			'<p>Keep</p><script>evil()</script><style>.x{}</style>'
+		);
+		$this->assertStringNotContainsString( 'evil', $markdown );
+		$this->assertStringNotContainsString( '.x{}', $markdown );
+		$this->assertStringContainsString( 'Keep', $markdown );
+	}
+
+	public function test_configured_ignore_tags_are_removed(): void {
+		Functions\when( 'get_option' )->justReturn( array( 'ignore_selectors' => array( 'form', 'nav' ) ) );
+		$converter = new Converter( new Options() );
+		$markdown  = $converter->convert( '<p>Body</p><form><input></form><nav>menu</nav>' );
+		$this->assertStringContainsString( 'Body', $markdown );
+		$this->assertStringNotContainsString( 'menu', $markdown );
+	}
+
+	public function test_empty_input_returns_empty_string(): void {
+		$this->assertSame( '', $this->converter->convert( '   ' ) );
+	}
+
+	public function test_fallback_strips_tags_when_library_unavailable(): void {
+		Functions\when( 'wp_strip_all_tags' )->alias(
+			static fn ( string $text ) => trim( tokenwise_test_strip_tags( $text ) )
+		);
+		$converter = new FallbackOnlyConverter( new Options() );
+		$result    = $converter->convert( '<p>Hello <strong>world</strong></p>' );
+		$this->assertStringContainsString( 'Hello', $result );
+		$this->assertStringNotContainsString( '<', $result );
+	}
+}
+
+/**
+ * Tiny stand-in for wp_strip_all_tags used by the fallback test.
+ *
+ * @param string $text Input.
+ */
+function tokenwise_test_strip_tags( string $text ): string {
+	return preg_replace( '/<[^>]*>/', '', $text ) ?? $text;
+}
