@@ -141,7 +141,7 @@ final class Frontmatter {
 	 */
 	private function needs_quoting( string $string ): bool {
 		// Leading/trailing whitespace, or any control/newline character.
-		if ( $string !== trim( $string ) || 1 === preg_match( '/[\x00-\x1f\x7f]/', $string ) ) {
+		if ( trim( $string ) !== $string || 1 === preg_match( '/[\x00-\x1f\x7f]/', $string ) ) {
 			return true;
 		}
 
