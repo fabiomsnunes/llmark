@@ -87,7 +87,8 @@ final class Archive_Renderer {
 			return is_wp_error( $link ) ? home_url( '/' ) : $link;
 		}
 		if ( $object instanceof WP_Post_Type ) {
-			return (string) get_post_type_archive_link( $object->name );
+			$link = get_post_type_archive_link( $object->name );
+			return false === $link ? home_url( '/' ) : $link;
 		}
 		if ( $object instanceof WP_User ) {
 			return (string) get_author_posts_url( $object->ID );
