@@ -175,8 +175,8 @@ final class Plugin {
 		}
 		$this->booted = true;
 
-		load_plugin_textdomain( 'tokenwise' );
-
+		// Translations load automatically for WordPress.org-hosted plugins
+		// (WP 4.6+), so no manual load_plugin_textdomain() call is needed.
 		$this->router()->register();
 		$this->cache()->register();
 		$this->discovery()->register();

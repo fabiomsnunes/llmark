@@ -1,0 +1,45 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Tokenwise – Markdown for AI Agents & LLMs",
+		"description": "Try Tokenwise: serve clean Markdown to AI agents while humans keep HTML.",
+		"author": "fabiomsnunes",
+		"categories": [ "AI", "Content" ]
+	},
+	"landingPage": "/?p=1&output_format=md",
+	"preferredVersions": {
+		"php": "8.2",
+		"wp": "latest"
+	},
+	"phpExtensionBundles": [ "kitchen-sink" ],
+	"features": {
+		"networking": true
+	},
+	"steps": [
+		{
+			"step": "login",
+			"username": "admin",
+			"password": "password"
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "url",
+				"url": "https://github-proxy.com/proxy/?repo=fabiomsnunes/tokenwise&branch=main"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"permalink_structure": "/%postname%/"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require_once 'wordpress/wp-load.php'; flush_rewrite_rules( true );"
+		}
+	]
+}
