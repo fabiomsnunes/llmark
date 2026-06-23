@@ -12,7 +12,9 @@ Serve clean, token-light Markdown to AI agents via .md URLs, Accept headers and 
 
 == Description ==
 
-Tokenwise serves AI agents and LLMs a clean, token-efficient Markdown version of your WordPress content, while human visitors keep seeing your normal HTML pages — no theme or layout changes. It uses standard HTTP content negotiation (`Accept: text/markdown`), optional `.md` URLs, and `llms.txt` discovery, so crawlers like GPTBot, ClaudeBot and PerplexityBot get structured, machine-readable content out of the box. It respects your `noindex` and private content, works with WooCommerce, and is free and lightweight.
+Tokenwise serves AI agents and LLMs a clean, token-efficient Markdown version of your WordPress content, while human visitors keep seeing your normal HTML pages — no theme or layout changes. It uses standard HTTP content negotiation (`Accept: text/markdown`), optional `.md` URLs, and `llms.txt` discovery, so crawlers like GPTBot, ClaudeBot and PerplexityBot get structured, machine-readable content out of the box. It respects your `noindex` and private content, works with WooCommerce, and is lightweight.
+
+**[▶ Try Tokenwise live in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/fabiomsnunes/tokenwise/main/assets/blueprints/blueprint.json)** — a one-click WordPress Playground demo, no install needed.
 
 HTML is a poor format for machines: navigation, scripts and styling inflate the token cost of every page. Tokenwise converts the *content* of a page — not the themed chrome — into Markdown, so agents get a much smaller, cleaner document.
 
@@ -25,12 +27,12 @@ HTML is a poor format for machines: navigation, scripts and styling inflate the 
 = What makes it different =
 
 * **Respects what you deliberately hid.** A non-bypassable gate withholds Markdown for `noindex`, private, password-protected and per-post-excluded content — across Yoast, Rank Math, SEOPress and All in One SEO. Agents never see what search engines can't.
-* **Converts content, not the whole page.** A battle-tested converter (vendor-scoped `league/html-to-markdown`) runs on the rendered post content, with GFM tables and language-aware fenced code.
+* **Converts content, not the whole page.** A mature converter (vendor-scoped `league/html-to-markdown`) runs on the rendered post content, with GFM tables and language-aware fenced code.
 * **Safe YAML frontmatter.** Title, description, canonical URL, dates, language, taxonomies and token counts — emitted through a serializer that quotes and escapes every value, so the frontmatter always parses.
 * **Discovery hints.** A `<link rel="alternate" type="text/markdown">` tag and an RFC 8288 `Link:` header point agents at the Markdown twin.
-* **WooCommerce-aware.** Products are read from the WooCommerce data layer (`wc_get_product()`), not scraped from HTML — accurate price, SKU, stock, attributes and a variations table. Free, and staying free.
+* **WooCommerce-aware.** Products are read from the WooCommerce data layer (`wc_get_product()`), not scraped from HTML — accurate price, SKU, stock, attributes and a variations table.
 * **Caching that actually invalidates.** Markdown is rendered once and cached, then purged when you edit the post, change terms or update settings.
-* **Optional `llms.txt`.** A single index file of your Markdown URLs (off by default; honest framing — a low-cost hedge, not a ranking promise).
+* **Optional `llms.txt`.** A single index file of your Markdown URLs, off by default.
 
 == Installation ==
 
@@ -50,7 +52,7 @@ No. Tokenwise withholds Markdown for any content that is `noindex`, private, pas
 
 = Does it work with WooCommerce? =
 
-Yes. Products are rendered from the WooCommerce data layer with accurate price, SKU, stock, attributes and a variations table. This is free and will stay free.
+Yes. Products are rendered from the WooCommerce data layer with accurate price, SKU, stock, attributes and a variations table.
 
 = Does it work behind a full-page cache or CDN? =
 
