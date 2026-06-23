@@ -67,4 +67,11 @@
 	<rule ref="Squiz.Commenting.VariableComment.Missing">
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
+	<!-- Test files may bundle a stub class and/or helper function alongside the test. -->
+	<rule ref="Generic.Files.OneObjectStructurePerFile">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Universal.Files.SeparateFunctionsFromOO">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
 </ruleset>

@@ -109,6 +109,27 @@ final class Plugin {
 	}
 
 	/**
+	 * Shared archive renderer.
+	 */
+	public function archive_renderer(): Archive_Renderer {
+		return $this->services['archive_renderer'] ??= new Archive_Renderer( $this->eligibility() );
+	}
+
+	/**
+	 * Shared discovery hints.
+	 */
+	public function discovery(): Discovery {
+		return $this->services['discovery'] ??= new Discovery( $this->options(), $this->eligibility() );
+	}
+
+	/**
+	 * Shared llms.txt handler.
+	 */
+	public function llms_txt(): Llms_Txt {
+		return $this->services['llms_txt'] ??= new Llms_Txt( $this->options(), $this->eligibility() );
+	}
+
+	/**
 	 * Shared front-end router.
 	 */
 	public function router(): Router {
@@ -118,7 +139,8 @@ final class Plugin {
 			$this->negotiator(),
 			$this->renderer(),
 			$this->headers(),
-			$this->cache()
+			$this->cache(),
+			$this->archive_renderer()
 		);
 	}
 
@@ -135,6 +157,8 @@ final class Plugin {
 
 		$this->router()->register();
 		$this->cache()->register();
+		$this->discovery()->register();
+		$this->llms_txt()->register();
 
 		/**
 		 * Fires after Tokenwise has booted its components.

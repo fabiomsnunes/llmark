@@ -72,14 +72,22 @@ final class Router {
 	private Cache $cache;
 
 	/**
+	 * Archive renderer.
+	 *
+	 * @var Archive_Renderer
+	 */
+	private Archive_Renderer $archive_renderer;
+
+	/**
 	 * Construct the router with its collaborators.
 	 *
-	 * @param Options     $options     Plugin options.
-	 * @param Eligibility $eligibility Eligibility gate.
-	 * @param Negotiator  $negotiator  Accept negotiator.
-	 * @param Renderer    $renderer    Renderer.
-	 * @param Headers     $headers     Response headers.
-	 * @param Cache       $cache       Markdown cache.
+	 * @param Options          $options          Plugin options.
+	 * @param Eligibility      $eligibility      Eligibility gate.
+	 * @param Negotiator       $negotiator       Accept negotiator.
+	 * @param Renderer         $renderer         Renderer.
+	 * @param Headers          $headers          Response headers.
+	 * @param Cache            $cache            Markdown cache.
+	 * @param Archive_Renderer $archive_renderer Archive renderer.
 	 */
 	public function __construct(
 		Options $options,
@@ -87,14 +95,16 @@ final class Router {
 		Negotiator $negotiator,
 		Renderer $renderer,
 		Headers $headers,
-		Cache $cache
+		Cache $cache,
+		Archive_Renderer $archive_renderer
 	) {
-		$this->options     = $options;
-		$this->eligibility = $eligibility;
-		$this->negotiator  = $negotiator;
-		$this->renderer    = $renderer;
-		$this->headers     = $headers;
-		$this->cache       = $cache;
+		$this->options          = $options;
+		$this->eligibility      = $eligibility;
+		$this->negotiator       = $negotiator;
+		$this->renderer         = $renderer;
+		$this->headers          = $headers;
+		$this->cache            = $cache;
+		$this->archive_renderer = $archive_renderer;
 	}
 
 	/**
@@ -151,6 +161,7 @@ final class Router {
 		}
 
 		if ( ! is_singular() ) {
+			$this->maybe_serve_archive();
 			return;
 		}
 
@@ -167,6 +178,47 @@ final class Router {
 		if ( $this->options->accept_negotiation() && $this->negotiator->prefers_markdown( $this->accept_header() ) ) {
 			$this->maybe_serve( $post, false );
 		}
+	}
+
+	/**
+	 * Serve a non-singular archive as a Markdown link-list when requested via
+	 * `?output_format=md` or Accept negotiation.
+	 */
+	private function maybe_serve_archive(): void {
+		if ( ! $this->options->archives_enabled() || ! $this->is_archive_context() ) {
+			return;
+		}
+
+		$wants_markdown = 'md' === get_query_var( self::QUERY_VAR_FORMAT )
+			|| ( $this->options->accept_negotiation() && $this->negotiator->prefers_markdown( $this->accept_header() ) );
+
+		if ( ! $wants_markdown ) {
+			return;
+		}
+
+		global $wp_query;
+		if ( ! $wp_query instanceof \WP_Query ) {
+			return;
+		}
+
+		$rendered = $this->archive_renderer->render_archive( $wp_query );
+		$headers  = $this->headers->for_markdown( $this->archive_renderer->canonical_url(), $rendered, null );
+
+		$this->headers->send( $headers );
+		status_header( 200 );
+		$this->output( (string) $rendered['markdown'] );
+	}
+
+	/**
+	 * Whether the current request is a renderable archive (not search/feed/404).
+	 */
+	private function is_archive_context(): bool {
+		if ( is_search() || is_feed() || is_404() ) {
+			return false;
+		}
+
+		return is_home() || is_archive() || is_post_type_archive()
+			|| is_category() || is_tag() || is_tax() || is_author();
 	}
 
 	/**

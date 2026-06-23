@@ -236,11 +236,7 @@ final class Renderer {
 	 * @param WP_Post $post Post.
 	 */
 	private function markdown_url( WP_Post $post ): string {
-		$permalink = get_permalink( $post );
-		if ( get_option( 'permalink_structure' ) ) {
-			return untrailingslashit( $permalink ) . '.md';
-		}
-		return add_query_arg( 'output_format', 'md', $permalink );
+		return Links::markdown_url( (string) get_permalink( $post ) );
 	}
 
 	/**

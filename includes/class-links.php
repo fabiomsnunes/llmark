@@ -1,0 +1,61 @@
+<?php
+/**
+ * URL helpers shared across the renderer, discovery and llms.txt.
+ *
+ * Centralises how a resource's Markdown URL is derived so the suffix-vs-query
+ * decision lives in one place.
+ *
+ * @package Tokenwise
+ */
+
+declare( strict_types=1 );
+
+namespace Tokenwise;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Static URL helpers.
+ */
+final class Links {
+
+	/**
+	 * The Markdown URL for an HTML permalink: a `.md` suffix when pretty
+	 * permalinks are on, otherwise an `?output_format=md` query argument.
+	 *
+	 * @param string $permalink Canonical HTML URL.
+	 */
+	public static function markdown_url( string $permalink ): string {
+		if ( '' === $permalink ) {
+			return '';
+		}
+
+		if ( get_option( 'permalink_structure' ) ) {
+			$query    = '';
+			$fragment = '';
+
+			$hash_pos = strpos( $permalink, '#' );
+			if ( false !== $hash_pos ) {
+				$fragment  = substr( $permalink, $hash_pos );
+				$permalink = substr( $permalink, 0, $hash_pos );
+			}
+
+			$query_pos = strpos( $permalink, '?' );
+			if ( false !== $query_pos ) {
+				$query     = substr( $permalink, $query_pos );
+				$permalink = substr( $permalink, 0, $query_pos );
+			}
+
+			return untrailingslashit( $permalink ) . '.md' . $query . $fragment;
+		}
+
+		return add_query_arg( 'output_format', 'md', $permalink );
+	}
+
+	/**
+	 * Whether the site uses pretty permalinks.
+	 */
+	public static function has_pretty_permalinks(): bool {
+		return (bool) get_option( 'permalink_structure' );
+	}
+}

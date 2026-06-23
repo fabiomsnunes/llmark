@@ -13,6 +13,7 @@ use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
+use Tokenwise\Archive_Renderer;
 use Tokenwise\Cache;
 use Tokenwise\Converter;
 use Tokenwise\Eligibility;
@@ -49,15 +50,17 @@ final class RouterPathTest extends TestCase {
 	 * @return string|null
 	 */
 	private function validate( string $path ): ?string {
-		$options  = new Options();
-		$renderer = new Renderer( $options, new Converter( $options ), new Frontmatter() );
-		$router   = new Router(
+		$options     = new Options();
+		$renderer    = new Renderer( $options, new Converter( $options ), new Frontmatter() );
+		$eligibility = new Eligibility( $options );
+		$router      = new Router(
 			$options,
-			new Eligibility( $options ),
+			$eligibility,
 			new Negotiator(),
 			$renderer,
 			new Headers( $options ),
-			new Cache( $options )
+			new Cache( $options ),
+			new Archive_Renderer( $eligibility )
 		);
 
 		$method = new ReflectionMethod( Router::class, 'validate_path' );
