@@ -44,6 +44,8 @@ class Converter {
 	private Options $options;
 
 	/**
+	 * Construct the converter with a shared options reader.
+	 *
 	 * @param Options $options Plugin options.
 	 */
 	public function __construct( Options $options ) {

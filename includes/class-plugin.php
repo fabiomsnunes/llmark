@@ -88,6 +88,33 @@ final class Plugin {
 	}
 
 	/**
+	 * Shared response-header builder.
+	 */
+	public function headers(): Headers {
+		return $this->services['headers'] ??= new Headers( $this->options() );
+	}
+
+	/**
+	 * Shared singular renderer.
+	 */
+	public function renderer(): Renderer {
+		return $this->services['renderer'] ??= new Renderer( $this->options(), $this->converter(), $this->frontmatter() );
+	}
+
+	/**
+	 * Shared front-end router.
+	 */
+	public function router(): Router {
+		return $this->services['router'] ??= new Router(
+			$this->options(),
+			$this->eligibility(),
+			$this->negotiator(),
+			$this->renderer(),
+			$this->headers()
+		);
+	}
+
+	/**
 	 * Register hooks and wire components. Runs once on `plugins_loaded`.
 	 */
 	public function boot(): void {
@@ -98,6 +125,8 @@ final class Plugin {
 
 		load_plugin_textdomain( 'tokenwise' );
 
+		$this->router()->register();
+
 		/**
 		 * Fires after Tokenwise has booted its components.
 		 *
@@ -107,9 +136,10 @@ final class Plugin {
 	}
 
 	/**
-	 * Activation callback: flush rewrite rules once the routes exist.
+	 * Activation callback: register routes, then flush so they take effect.
 	 */
 	public static function activate(): void {
+		self::instance()->router()->add_rewrite_rules();
 		flush_rewrite_rules();
 	}
 
