@@ -102,6 +102,13 @@ final class Plugin {
 	}
 
 	/**
+	 * Shared Markdown cache.
+	 */
+	public function cache(): Cache {
+		return $this->services['cache'] ??= new Cache( $this->options() );
+	}
+
+	/**
 	 * Shared front-end router.
 	 */
 	public function router(): Router {
@@ -110,7 +117,8 @@ final class Plugin {
 			$this->eligibility(),
 			$this->negotiator(),
 			$this->renderer(),
-			$this->headers()
+			$this->headers(),
+			$this->cache()
 		);
 	}
 
@@ -126,6 +134,7 @@ final class Plugin {
 		load_plugin_textdomain( 'tokenwise' );
 
 		$this->router()->register();
+		$this->cache()->register();
 
 		/**
 		 * Fires after Tokenwise has booted its components.
