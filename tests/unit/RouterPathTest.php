@@ -13,6 +13,7 @@ use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
+use Tokenwise\Cache;
 use Tokenwise\Converter;
 use Tokenwise\Eligibility;
 use Tokenwise\Frontmatter;
@@ -55,7 +56,8 @@ final class RouterPathTest extends TestCase {
 			new Eligibility( $options ),
 			new Negotiator(),
 			$renderer,
-			new Headers( $options )
+			new Headers( $options ),
+			new Cache( $options )
 		);
 
 		$method = new ReflectionMethod( Router::class, 'validate_path' );

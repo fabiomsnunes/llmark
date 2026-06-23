@@ -65,6 +65,13 @@ final class Router {
 	private Headers $headers;
 
 	/**
+	 * Markdown cache.
+	 *
+	 * @var Cache
+	 */
+	private Cache $cache;
+
+	/**
 	 * Construct the router with its collaborators.
 	 *
 	 * @param Options     $options     Plugin options.
@@ -72,19 +79,22 @@ final class Router {
 	 * @param Negotiator  $negotiator  Accept negotiator.
 	 * @param Renderer    $renderer    Renderer.
 	 * @param Headers     $headers     Response headers.
+	 * @param Cache       $cache       Markdown cache.
 	 */
 	public function __construct(
 		Options $options,
 		Eligibility $eligibility,
 		Negotiator $negotiator,
 		Renderer $renderer,
-		Headers $headers
+		Headers $headers,
+		Cache $cache
 	) {
 		$this->options     = $options;
 		$this->eligibility = $eligibility;
 		$this->negotiator  = $negotiator;
 		$this->renderer    = $renderer;
 		$this->headers     = $headers;
+		$this->cache       = $cache;
 	}
 
 	/**
@@ -200,8 +210,13 @@ final class Router {
 			return;
 		}
 
-		$rendered = $this->renderer->render_singular( $post );
-		$headers  = $this->headers->for_markdown( (string) get_permalink( $post ), $rendered, $post );
+		$rendered = $this->cache->get( $post );
+		if ( null === $rendered ) {
+			$rendered = $this->renderer->render_singular( $post );
+			$this->cache->set( $post, $rendered );
+		}
+
+		$headers = $this->headers->for_markdown( (string) get_permalink( $post ), $rendered, $post );
 
 		$this->headers->send( $headers );
 		status_header( 200 );
