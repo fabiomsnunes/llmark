@@ -12,7 +12,7 @@ Serve clean, token-light Markdown to AI agents via .md URLs, Accept headers and 
 
 == Description ==
 
-Tokenwise serves AI agents and LLMs a clean, token-efficient Markdown version of your WordPress content, while human visitors keep seeing your normal HTML pages — no theme or layout changes. It uses standard HTTP content negotiation (`Accept: text/markdown`), optional `.md` URLs, and `llms.txt` discovery, so crawlers like GPTBot, ClaudeBot and PerplexityBot get structured, machine-readable content out of the box. It respects your `noindex` and private content, works with WooCommerce, and is lightweight.
+Tokenwise serves AI agents and LLMs a clean, token-efficient Markdown version of your WordPress content, while human visitors keep seeing your normal HTML pages — no theme or layout changes. It uses standard HTTP content negotiation (`Accept: text/markdown`), optional `.md` URLs, and `llms.txt` discovery, so crawlers like GPTBot, ClaudeBot and PerplexityBot can discover structured, machine-readable content. It respects your `noindex` and private content, works with WooCommerce, and is lightweight.
 
 **[▶ Try Tokenwise live in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/fabiomsnunes/tokenwise/main/assets/blueprints/blueprint.json)** — a one-click WordPress Playground demo, no install needed.
 
@@ -21,13 +21,13 @@ HTML is a poor format for machines: navigation, scripts and styling inflate the 
 = Three discovery surfaces, one pipeline =
 
 * **`/page.md`** — append `.md` to any eligible URL (the primary, CDN-safe surface).
-* **`?output_format=md`** — a query parameter, matching the convention WordPress.org itself uses.
+* **`?output_format=md`** — a query parameter, handy for links, testing and tooling.
 * **`Accept: text/markdown`** — standards-correct content negotiation parsed per RFC 7231 (media ranges and q-values, honouring `q=0` refusals). Browsers and unknown clients always get HTML.
 
 = What makes it different =
 
 * **Respects what you deliberately hid.** A non-bypassable gate withholds Markdown for `noindex`, private, password-protected and per-post-excluded content — across Yoast, Rank Math, SEOPress and All in One SEO. Agents never see what search engines can't.
-* **Converts content, not the whole page.** A mature converter (vendor-scoped `league/html-to-markdown`) runs on the rendered post content, with GFM tables and language-aware fenced code.
+* **Converts content, not the whole page.** A mature converter (`league/html-to-markdown`) runs on the rendered post content, with GFM tables and language-aware fenced code.
 * **Safe YAML frontmatter.** Title, description, canonical URL, dates, language, taxonomies and token counts — emitted through a serializer that quotes and escapes every value, so the frontmatter always parses.
 * **Discovery hints.** A `<link rel="alternate" type="text/markdown">` tag and an RFC 8288 `Link:` header point agents at the Markdown twin.
 * **WooCommerce-aware.** Products are read from the WooCommerce data layer (`wc_get_product()`), not scraped from HTML — accurate price, SKU, stock, attributes and a variations table.
@@ -38,7 +38,7 @@ HTML is a poor format for machines: navigation, scripts and styling inflate the 
 
 1. Upload the plugin to `/wp-content/plugins/tokenwise`, or install it through the **Plugins** screen in WordPress.
 2. Activate it through the **Plugins** screen.
-3. Visit **Settings → Markdown** to choose which post types are served and tune the options.
+3. Visit **Settings → Tokenwise** to choose which post types are served and tune the options.
 
 == Frequently Asked Questions ==
 
@@ -64,7 +64,7 @@ No. Tokenwise sends no data to any external service.
 
 == Screenshots ==
 
-1. The Settings → Markdown screen: enabled post types, ignore selectors and feature toggles.
+1. The Settings → Tokenwise screen: enabled post types, ignore selectors and feature toggles.
 2. A post served as Markdown with YAML frontmatter.
 
 == Changelog ==
