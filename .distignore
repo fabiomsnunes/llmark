@@ -1,11 +1,14 @@
 # Files and folders excluded from the WordPress.org distribution build.
+/.git
+/.github
+/.phpunit.cache
 /docs
 /tests
-/.github
 /node_modules
 /vendor
 .distignore
 .gitignore
+.gitattributes
 .editorconfig
 .phpcs.cache
 .phpunit.result.cache
