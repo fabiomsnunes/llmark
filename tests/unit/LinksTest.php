@@ -1,0 +1,88 @@
+<?php
+/**
+ * Tests for the Markdown URL helper.
+ *
+ * @package Tokenwise
+ */
+
+declare( strict_types=1 );
+
+namespace Tokenwise\Tests\Unit;
+
+use Brain\Monkey;
+use Brain\Monkey\Functions;
+use PHPUnit\Framework\TestCase;
+use Tokenwise\Links;
+
+/**
+ * @covers \Tokenwise\Links
+ */
+final class LinksTest extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+		Monkey\setUp();
+		Functions\when( 'untrailingslashit' )->alias( static fn ( string $s ) => rtrim( $s, '/' ) );
+		Functions\when( 'add_query_arg' )->alias(
+			static function ( string $key, string $value, string $url ) {
+				$glue = str_contains( $url, '?' ) ? '&' : '?';
+				return $url . $glue . $key . '=' . $value;
+			}
+		);
+	}
+
+	protected function tearDown(): void {
+		Monkey\tearDown();
+		parent::tearDown();
+	}
+
+	private function with_permalinks( bool $pretty ): void {
+		Functions\when( 'get_option' )->alias(
+			static fn ( string $name, $default_value = false ) => 'permalink_structure' === $name ? ( $pretty ? '/%postname%/' : '' ) : $default_value
+		);
+	}
+
+	public function test_pretty_permalink_gets_md_suffix(): void {
+		$this->with_permalinks( true );
+		$this->assertSame(
+			'https://example.test/hello-world.md',
+			Links::markdown_url( 'https://example.test/hello-world/' )
+		);
+	}
+
+	public function test_plain_permalink_gets_query_arg(): void {
+		$this->with_permalinks( false );
+		$this->assertSame(
+			'https://example.test/?p=42&output_format=md',
+			Links::markdown_url( 'https://example.test/?p=42' )
+		);
+	}
+
+	public function test_query_string_is_preserved_after_suffix(): void {
+		$this->with_permalinks( true );
+		$this->assertSame(
+			'https://example.test/post.md?utm=x',
+			Links::markdown_url( 'https://example.test/post/?utm=x' )
+		);
+	}
+
+	public function test_fragment_is_preserved_after_suffix(): void {
+		$this->with_permalinks( true );
+		$this->assertSame(
+			'https://example.test/post.md#section',
+			Links::markdown_url( 'https://example.test/post/#section' )
+		);
+	}
+
+	public function test_empty_permalink_returns_empty(): void {
+		$this->with_permalinks( true );
+		$this->assertSame( '', Links::markdown_url( '' ) );
+	}
+
+	public function test_has_pretty_permalinks_reflects_option(): void {
+		$this->with_permalinks( true );
+		$this->assertTrue( Links::has_pretty_permalinks() );
+		$this->with_permalinks( false );
+		$this->assertFalse( Links::has_pretty_permalinks() );
+	}
+}

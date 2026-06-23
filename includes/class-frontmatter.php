@@ -125,58 +125,58 @@ final class Frontmatter {
 			return (string) $value;
 		}
 
-		$string = (string) $value;
+		$text = (string) $value;
 
-		if ( '' === $string ) {
+		if ( '' === $text ) {
 			return '""';
 		}
 
-		return $this->needs_quoting( $string ) ? $this->double_quote( $string ) : $string;
+		return $this->needs_quoting( $text ) ? $this->double_quote( $text ) : $text;
 	}
 
 	/**
 	 * Whether a string must be quoted to survive a YAML parser.
 	 *
-	 * @param string $string Candidate scalar.
+	 * @param string $text Candidate scalar.
 	 */
-	private function needs_quoting( string $string ): bool {
+	private function needs_quoting( string $text ): bool {
 		// Leading/trailing whitespace, or any control/newline character.
-		if ( trim( $string ) !== $string || 1 === preg_match( '/[\x00-\x1f\x7f]/', $string ) ) {
+		if ( trim( $text ) !== $text || 1 === preg_match( '/[\x00-\x1f\x7f]/', $text ) ) {
 			return true;
 		}
 
 		// A colon followed by a space, or a trailing colon, starts a new mapping.
-		if ( str_contains( $string, ': ' ) || str_ends_with( $string, ':' ) ) {
+		if ( str_contains( $text, ': ' ) || str_ends_with( $text, ':' ) ) {
 			return true;
 		}
 
 		// A hash preceded by whitespace starts a comment.
-		if ( 1 === preg_match( '/(^|\s)#/', $string ) ) {
+		if ( 1 === preg_match( '/(^|\s)#/', $text ) ) {
 			return true;
 		}
 
 		// YAML indicator characters when they lead the value.
-		if ( 1 === preg_match( '/^[\-?:,\[\]{}#&*!|>\'"%@`]/', $string ) ) {
+		if ( 1 === preg_match( '/^[\-?:,\[\]{}#&*!|>\'"%@`]/', $text ) ) {
 			return true;
 		}
 
 		// Reserved words and number-like strings that would change type.
-		$lower = strtolower( $string );
+		$lower = strtolower( $text );
 		if ( in_array( $lower, array( 'true', 'false', 'null', 'yes', 'no', 'on', 'off', '~' ), true ) ) {
 			return true;
 		}
 
-		return is_numeric( $string );
+		return is_numeric( $text );
 	}
 
 	/**
 	 * Double-quote a string with the minimal YAML escapes.
 	 *
-	 * @param string $string String to quote.
+	 * @param string $text String to quote.
 	 */
-	private function double_quote( string $string ): string {
+	private function double_quote( string $text ): string {
 		$escaped = strtr(
-			$string,
+			$text,
 			array(
 				'\\' => '\\\\',
 				'"'  => '\\"',
