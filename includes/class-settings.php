@@ -210,18 +210,33 @@ final class Settings {
 		?>
 		<fieldset>
 			<legend class="screen-reader-text"><?php esc_html_e( 'Markdown behaviour toggles', 'tokenwise' ); ?></legend>
-			<?php foreach ( self::TOGGLES as $key ) : ?>
-				<?php $field_id = 'tokenwise_toggle_' . $key; ?>
+			<?php
+			foreach ( self::TOGGLES as $key ) :
+				$field_id    = 'tokenwise_toggle_' . $key;
+				$checked     = (bool) $this->options->get( $key, false );
+				$disabled    = 'woocommerce' === $key && ! $this->is_woocommerce_active();
+				$description = $disabled
+					? __( 'WooCommerce is not active. Activate it to render products from the WooCommerce data layer.', 'tokenwise' )
+					: $this->toggle_description( $key );
+				?>
 				<label for="<?php echo esc_attr( $field_id ); ?>">
 					<input
 						type="checkbox"
 						id="<?php echo esc_attr( $field_id ); ?>"
 						name="<?php echo esc_attr( Options::OPTION_KEY ); ?>[<?php echo esc_attr( $key ); ?>]"
 						value="1"
-						<?php checked( (bool) $this->options->get( $key, false ) ); ?>
+						<?php checked( $checked ); ?>
+						<?php disabled( $disabled ); ?>
 					/>
 					<?php echo esc_html( $this->toggle_label( $key ) ); ?>
-				</label><br />
+				</label>
+				<?php if ( $disabled && $checked ) : ?>
+					<input type="hidden" name="<?php echo esc_attr( Options::OPTION_KEY ); ?>[<?php echo esc_attr( $key ); ?>]" value="1" />
+				<?php endif; ?>
+				<?php if ( '' !== $description ) : ?>
+					<p class="description"><?php echo esc_html( $description ); ?></p>
+				<?php endif; ?>
+				<br />
 			<?php endforeach; ?>
 		</fieldset>
 		<?php
@@ -402,5 +417,25 @@ final class Settings {
 		);
 
 		return $labels[ $key ] ?? $key;
+	}
+
+	/**
+	 * Optional help text shown beneath a behaviour toggle. Empty when none.
+	 *
+	 * @param string $key Toggle key.
+	 */
+	private function toggle_description( string $key ): string {
+		$descriptions = array(
+			'respect_noindex' => __( 'Withholds Markdown from content marked noindex in Yoast SEO, Rank Math, SEOPress or All in One SEO, and when the site-wide "Discourage search engines" reading setting is on.', 'tokenwise' ),
+		);
+
+		return $descriptions[ $key ] ?? '';
+	}
+
+	/**
+	 * Whether WooCommerce is active, to gate its renderer toggle.
+	 */
+	private function is_woocommerce_active(): bool {
+		return class_exists( 'WooCommerce' );
 	}
 }
