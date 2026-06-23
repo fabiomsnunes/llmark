@@ -153,6 +153,20 @@ final class Plugin {
 	}
 
 	/**
+	 * Shared admin settings screen.
+	 */
+	public function settings(): Settings {
+		return $this->services['settings'] ??= new Settings( $this->options() );
+	}
+
+	/**
+	 * Shared edge-conversion diagnostic.
+	 */
+	public function diagnostic(): Diagnostic {
+		return $this->services['diagnostic'] ??= new Diagnostic( $this->options() );
+	}
+
+	/**
 	 * Register hooks and wire components. Runs once on `plugins_loaded`.
 	 */
 	public function boot(): void {
@@ -167,6 +181,11 @@ final class Plugin {
 		$this->cache()->register();
 		$this->discovery()->register();
 		$this->llms_txt()->register();
+
+		if ( is_admin() ) {
+			$this->settings()->register();
+			$this->diagnostic()->register();
+		}
 
 		/**
 		 * Fires after Tokenwise has booted its components.
