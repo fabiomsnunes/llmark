@@ -148,7 +148,12 @@ final class Eligibility {
 	}
 
 	/**
-	 * SEOPress per-post noindex (`yes` = noindex).
+	 * SEOPress per-post noindex.
+	 *
+	 * Note the deliberately counter-intuitive comparison: SEOPress stores
+	 * `_seopress_robots_index = 'yes'` to mean "noindex is ENABLED" (the meta
+	 * key reads like "index" but the `yes` value turns indexing OFF). So `'yes'`
+	 * is exactly the value that makes a post ineligible.
 	 *
 	 * @param int $post_id Post ID.
 	 */

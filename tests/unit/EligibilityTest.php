@@ -127,6 +127,34 @@ final class EligibilityTest extends TestCase {
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
 	}
 
+	public function test_aioseo_noindex_blocks(): void {
+		require_once dirname( __DIR__ ) . '/stubs/aioseo-post.php';
+		Functions\when( 'aioseo' )->justReturn( true );
+		$aioseo_post                 = new \stdClass();
+		$aioseo_post->robots_default = false; // Custom robots in effect.
+		$aioseo_post->robots_noindex = true;
+		\AIOSEO\Plugin\Common\Models\Post::$next = $aioseo_post;
+
+		$this->make_post( 'post' );
+		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
+
+		\AIOSEO\Plugin\Common\Models\Post::$next = null;
+	}
+
+	public function test_aioseo_default_robots_does_not_block(): void {
+		require_once dirname( __DIR__ ) . '/stubs/aioseo-post.php';
+		Functions\when( 'aioseo' )->justReturn( true );
+		$aioseo_post                 = new \stdClass();
+		$aioseo_post->robots_default = true; // Site defaults — AIOSEO not forcing noindex.
+		$aioseo_post->robots_noindex = true;
+		\AIOSEO\Plugin\Common\Models\Post::$next = $aioseo_post;
+
+		$this->make_post( 'post' );
+		$this->assertTrue( $this->eligibility()->is_eligible( 7 ) );
+
+		\AIOSEO\Plugin\Common\Models\Post::$next = null;
+	}
+
 	public function test_respect_noindex_disabled_allows_noindexed_post(): void {
 		// Options row turns the noindex gate off.
 		Functions\when( 'get_option' )->alias(
