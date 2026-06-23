@@ -164,7 +164,7 @@ final class Renderer {
 		if ( '' === $url ) {
 			return $url;
 		}
-		if ( 1 === preg_match( '#^(?:[a-z][a-z0-9+.-]*:|//|#)#i', $url ) ) {
+		if ( 1 === preg_match( '#^(?:[a-z][a-z0-9+.-]*:|//|\#)#i', $url ) ) {
 			return $url;
 		}
 
