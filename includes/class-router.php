@@ -79,6 +79,13 @@ final class Router {
 	private Archive_Renderer $archive_renderer;
 
 	/**
+	 * WooCommerce product renderer.
+	 *
+	 * @var WooCommerce
+	 */
+	private WooCommerce $woocommerce;
+
+	/**
 	 * Construct the router with its collaborators.
 	 *
 	 * @param Options          $options          Plugin options.
@@ -88,6 +95,7 @@ final class Router {
 	 * @param Headers          $headers          Response headers.
 	 * @param Cache            $cache            Markdown cache.
 	 * @param Archive_Renderer $archive_renderer Archive renderer.
+	 * @param WooCommerce      $woocommerce      WooCommerce product renderer.
 	 */
 	public function __construct(
 		Options $options,
@@ -96,7 +104,8 @@ final class Router {
 		Renderer $renderer,
 		Headers $headers,
 		Cache $cache,
-		Archive_Renderer $archive_renderer
+		Archive_Renderer $archive_renderer,
+		WooCommerce $woocommerce
 	) {
 		$this->options          = $options;
 		$this->eligibility      = $eligibility;
@@ -105,6 +114,7 @@ final class Router {
 		$this->headers          = $headers;
 		$this->cache            = $cache;
 		$this->archive_renderer = $archive_renderer;
+		$this->woocommerce      = $woocommerce;
 	}
 
 	/**
@@ -264,7 +274,7 @@ final class Router {
 
 		$rendered = $this->cache->get( $post );
 		if ( null === $rendered ) {
-			$rendered = $this->renderer->render_singular( $post );
+			$rendered = $this->render_post( $post );
 			$this->cache->set( $post, $rendered );
 		}
 
@@ -273,6 +283,20 @@ final class Router {
 		$this->headers->send( $headers );
 		status_header( 200 );
 		$this->output( (string) $rendered['markdown'] );
+	}
+
+	/**
+	 * Render a post, delegating to the WooCommerce data-layer renderer for
+	 * products and to the general renderer otherwise.
+	 *
+	 * @param WP_Post $post Post.
+	 * @return array{markdown:string,markdown_tokens:int,original_tokens:int,word_count:int}
+	 */
+	private function render_post( WP_Post $post ): array {
+		if ( 'product' === $post->post_type && $this->options->woocommerce_enabled() && $this->woocommerce->is_active() ) {
+			return $this->woocommerce->render_product( $post );
+		}
+		return $this->renderer->render_singular( $post );
 	}
 
 	/**
