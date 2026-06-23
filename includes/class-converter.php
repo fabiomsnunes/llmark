@@ -138,7 +138,7 @@ class Converter {
 	 */
 	private function fallback( string $html ): string {
 		// Turn common block boundaries into newlines so paragraph structure
-		// survives, then strip remaining tags WITHOUT collapsing line breaks.
+		// survives, then strip remaining tags without collapsing line breaks.
 		$spaced = preg_replace( '#</(?:p|div|li|h[1-6]|blockquote|tr|section|article)>#i', "$0\n\n", $html ) ?? $html;
 		$spaced = preg_replace( '#<br\s*/?>#i', "\n", $spaced ) ?? $spaced;
 		$text   = wp_strip_all_tags( $spaced, false );
