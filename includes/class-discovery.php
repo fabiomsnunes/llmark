@@ -75,7 +75,9 @@ final class Discovery {
 			return;
 		}
 
-		header( 'Link: <' . esc_url( $url ) . '>; rel="alternate"; type="text/markdown"', false );
+		// esc_url_raw, not esc_url: an HTTP header is not HTML, so the URL must
+		// not be entity-encoded (which would mangle `&` in query strings).
+		header( 'Link: <' . esc_url_raw( $url ) . '>; rel="alternate"; type="text/markdown"', false );
 	}
 
 	/**
