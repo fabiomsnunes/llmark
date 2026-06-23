@@ -119,7 +119,7 @@ final class Plugin {
 	 * Shared discovery hints.
 	 */
 	public function discovery(): Discovery {
-		return $this->services['discovery'] ??= new Discovery( $this->options(), $this->eligibility() );
+		return $this->services['discovery'] ??= new Discovery( $this->eligibility() );
 	}
 
 	/**

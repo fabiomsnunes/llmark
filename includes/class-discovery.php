@@ -24,13 +24,6 @@ defined( 'ABSPATH' ) || exit;
 final class Discovery {
 
 	/**
-	 * Options reader.
-	 *
-	 * @var Options
-	 */
-	private Options $options;
-
-	/**
 	 * Eligibility gate.
 	 *
 	 * @var Eligibility
@@ -38,13 +31,11 @@ final class Discovery {
 	private Eligibility $eligibility;
 
 	/**
-	 * Construct discovery with its collaborators.
+	 * Construct discovery with its eligibility gate.
 	 *
-	 * @param Options     $options     Plugin options.
 	 * @param Eligibility $eligibility Eligibility gate.
 	 */
-	public function __construct( Options $options, Eligibility $eligibility ) {
-		$this->options     = $options;
+	public function __construct( Eligibility $eligibility ) {
 		$this->eligibility = $eligibility;
 	}
 
