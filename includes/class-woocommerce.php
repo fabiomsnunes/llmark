@@ -1,0 +1,541 @@
+<?php
+/**
+ * WooCommerce data-layer Markdown renderer.
+ *
+ * Reads the product through `wc_get_product()` — the canonical data layer that
+ * abstracts post-meta and HPOS storage — rather than scraping the themed page.
+ * Builds structured frontmatter (price, stock, attributes, images) plus a prose
+ * body, including a GFM variations table for variable products.
+ *
+ * @package Tokenwise
+ */
+
+declare( strict_types=1 );
+
+namespace Tokenwise;
+
+use WP_Post;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Renders a WooCommerce product to a Markdown document plus token metadata.
+ *
+ * Not `final` so tests can override the WooCommerce-availability seam.
+ */
+class WooCommerce {
+
+	/**
+	 * Options reader.
+	 *
+	 * @var Options
+	 */
+	private Options $options;
+
+	/**
+	 * HTML→Markdown converter.
+	 *
+	 * @var Converter
+	 */
+	private Converter $converter;
+
+	/**
+	 * Frontmatter emitter.
+	 *
+	 * @var Frontmatter
+	 */
+	private Frontmatter $frontmatter;
+
+	/**
+	 * Construct the renderer with its collaborators.
+	 *
+	 * @param Options     $options     Plugin options.
+	 * @param Converter   $converter   Converter.
+	 * @param Frontmatter $frontmatter Frontmatter emitter.
+	 */
+	public function __construct( Options $options, Converter $converter, Frontmatter $frontmatter ) {
+		$this->options     = $options;
+		$this->converter   = $converter;
+		$this->frontmatter = $frontmatter;
+	}
+
+	/**
+	 * Whether WooCommerce is loaded and its data layer is callable.
+	 */
+	public function is_active(): bool {
+		return $this->wc_available();
+	}
+
+	/**
+	 * Availability seam. Overridable in tests.
+	 */
+	protected function wc_available(): bool {
+		return function_exists( 'wc_get_product' );
+	}
+
+	/**
+	 * Resolve a product object from a post. Overridable in tests.
+	 *
+	 * @param WP_Post $post Product post.
+	 * @return mixed The product object, or falsy when unavailable.
+	 */
+	protected function product_for( WP_Post $post ) {
+		return wc_get_product( $post->ID );
+	}
+
+	/**
+	 * Render a product to a Markdown document plus token metadata.
+	 *
+	 * @param WP_Post $post Product post to render.
+	 * @return array{markdown:string,markdown_tokens:int,original_tokens:int,word_count:int}
+	 */
+	public function render_product( WP_Post $post ): array {
+		$product = $this->product_for( $post );
+
+		if ( ! $product ) {
+			return $this->minimal( $post );
+		}
+
+		$description_html = (string) $product->get_description();
+		$body             = $this->body( $post, $product, $description_html );
+		$word_count       = $this->count_words( $body );
+
+		$document = '';
+		if ( $this->options->frontmatter_enabled() ) {
+			$frontmatter = $this->frontmatter->render( $this->frontmatter_data( $post, $product, $body, $word_count ) );
+			if ( '' !== $frontmatter ) {
+				$document .= $frontmatter . "\n";
+			}
+		}
+		$document .= $body;
+
+		return array(
+			'markdown'        => $document,
+			'markdown_tokens' => Headers::estimate_tokens( $document ),
+			'original_tokens' => Headers::estimate_tokens( $description_html ),
+			'word_count'      => $word_count,
+		);
+	}
+
+	/**
+	 * A single archive line for a product, reusable by archive rendering.
+	 *
+	 * @param mixed $product WooCommerce product object.
+	 * @return string A `- [Name](url) — price — excerpt` line.
+	 */
+	public function product_list_item( $product ): string {
+		$name = trim( wp_strip_all_tags( (string) $product->get_name() ) );
+		$url  = (string) get_permalink( $product->get_id() );
+		$line = '- [' . $name . '](' . $url . ')';
+
+		$price = trim( wp_strip_all_tags( (string) $product->get_price_html() ) );
+		if ( '' !== $price ) {
+			$line .= ' — ' . $price;
+		}
+
+		$excerpt = trim( wp_strip_all_tags( (string) $product->get_short_description() ) );
+		if ( '' !== $excerpt ) {
+			$line .= ' — ' . $this->collapse_whitespace( $excerpt );
+		}
+
+		return $line;
+	}
+
+	/**
+	 * Minimal render used when the product can't be resolved: just the title.
+	 *
+	 * @param WP_Post $post Product post.
+	 * @return array{markdown:string,markdown_tokens:int,original_tokens:int,word_count:int}
+	 */
+	private function minimal( WP_Post $post ): array {
+		$title    = trim( wp_strip_all_tags( get_the_title( $post ) ) );
+		$document = '' !== $title ? '# ' . $title . "\n" : '';
+
+		return array(
+			'markdown'        => $document,
+			'markdown_tokens' => Headers::estimate_tokens( $document ),
+			'original_tokens' => 0,
+			'word_count'      => 0,
+		);
+	}
+
+	/**
+	 * Assemble the prose body: H1, short-description blockquote, long
+	 * description, and a variations table for variable products.
+	 *
+	 * @param WP_Post $post             Product post.
+	 * @param mixed   $product          Product object.
+	 * @param string  $description_html Long-description HTML.
+	 */
+	private function body( WP_Post $post, $product, string $description_html ): string {
+		$body = '';
+
+		$title = trim( wp_strip_all_tags( get_the_title( $post ) ) );
+		if ( '' !== $title ) {
+			$body .= '# ' . str_replace( array( "\r", "\n" ), ' ', $title ) . "\n\n";
+		}
+
+		$short = trim( wp_strip_all_tags( (string) $product->get_short_description() ) );
+		if ( '' !== $short ) {
+			$body .= $this->blockquote( $short ) . "\n\n";
+		}
+
+		$long = $this->converter->convert( $description_html );
+		if ( '' !== trim( $long ) ) {
+			$body .= $long . "\n";
+		}
+
+		if ( 'variable' === $product->get_type() ) {
+			$table = $this->variations_table( $product );
+			if ( '' !== $table ) {
+				$body .= "\n## Variations\n\n" . $table . "\n";
+			}
+		}
+
+		return $body;
+	}
+
+	/**
+	 * Render a multi-line string as a Markdown blockquote.
+	 *
+	 * @param string $text Plain text.
+	 */
+	private function blockquote( string $text ): string {
+		$lines = preg_split( '/\r\n|\r|\n/', $text );
+		if ( ! is_array( $lines ) ) {
+			$lines = array( $text );
+		}
+		return implode( "\n", array_map( static fn ( $line ) => '> ' . $line, $lines ) );
+	}
+
+	/**
+	 * Build the GFM variations table for a variable product.
+	 *
+	 * @param mixed $product Variable product object.
+	 */
+	private function variations_table( $product ): string {
+		$variations = $product->get_available_variations( 'objects' );
+		if ( ! is_array( $variations ) || array() === $variations ) {
+			return '';
+		}
+
+		$attribute_keys = $this->variation_attribute_keys( $variations );
+		$header         = array_merge( $this->attribute_labels( $attribute_keys ), array( 'SKU', 'Price', 'Stock' ) );
+
+		$rows = array();
+		foreach ( $variations as $variation ) {
+			$attributes = (array) $variation->get_attributes();
+			$cells      = array();
+			foreach ( $attribute_keys as $key ) {
+				$cells[] = $this->cell( (string) ( $attributes[ $key ] ?? '' ) );
+			}
+			$cells[] = $this->cell( (string) $variation->get_sku() );
+			$cells[] = $this->cell( trim( wp_strip_all_tags( (string) $variation->get_price() ) ) );
+			$cells[] = $this->cell( (string) $variation->get_stock_status() );
+			$rows[]  = '| ' . implode( ' | ', $cells ) . ' |';
+		}
+
+		$header_row    = '| ' . implode( ' | ', array_map( array( $this, 'cell' ), $header ) ) . ' |';
+		$separator_row = '| ' . implode( ' | ', array_fill( 0, count( $header ), '---' ) ) . ' |';
+
+		return implode( "\n", array_merge( array( $header_row, $separator_row ), $rows ) );
+	}
+
+	/**
+	 * Collect the distinct attribute keys present across the variations,
+	 * preserving first-seen order.
+	 *
+	 * @param array<int,mixed> $variations Variation objects.
+	 * @return string[]
+	 */
+	private function variation_attribute_keys( array $variations ): array {
+		$keys = array();
+		foreach ( $variations as $variation ) {
+			foreach ( (array) $variation->get_attributes() as $key => $value ) {
+				if ( ! in_array( $key, $keys, true ) ) {
+					$keys[] = (string) $key;
+				}
+			}
+		}
+		return $keys;
+	}
+
+	/**
+	 * Humanise variation attribute keys (`attribute_pa_color` → `Color`).
+	 *
+	 * @param string[] $keys Raw attribute keys.
+	 * @return string[]
+	 */
+	private function attribute_labels( array $keys ): array {
+		return array_map(
+			static function ( string $key ): string {
+				$key = preg_replace( '/^attribute_/', '', $key ) ?? $key;
+				$key = preg_replace( '/^pa_/', '', $key ) ?? $key;
+				return ucwords( str_replace( array( '-', '_' ), ' ', $key ) );
+			},
+			$keys
+		);
+	}
+
+	/**
+	 * Escape a value for safe inclusion in a Markdown table cell.
+	 *
+	 * @param string $value Raw cell value.
+	 */
+	private function cell( string $value ): string {
+		$value = str_replace( array( "\r\n", "\r", "\n" ), ' ', $value );
+		return str_replace( '|', '\\|', trim( $value ) );
+	}
+
+	/**
+	 * Build the frontmatter field map for a product.
+	 *
+	 * @param WP_Post $post       Product post.
+	 * @param mixed   $product    Product object.
+	 * @param string  $body       Converted body (for token count).
+	 * @param int     $word_count Word count.
+	 * @return array<string,mixed>
+	 */
+	private function frontmatter_data( WP_Post $post, $product, string $body, int $word_count ): array {
+		$data = array(
+			'type'           => 'product',
+			'title'          => get_the_title( $post ),
+			'url'            => get_permalink( $post ),
+			'markdown_url'   => $this->markdown_url( $post ),
+			'sku'            => $this->non_empty( (string) $product->get_sku() ),
+			'product_type'   => $this->non_empty( (string) $product->get_type() ),
+			'price'          => $this->non_empty( (string) $product->get_price() ),
+			'regular_price'  => $this->non_empty( (string) $product->get_regular_price() ),
+			'sale_price'     => $this->non_empty( (string) $product->get_sale_price() ),
+			'on_sale'        => (bool) $product->is_on_sale(),
+			'currency'       => $this->non_empty( (string) get_woocommerce_currency() ),
+			'stock_status'   => $this->non_empty( (string) $product->get_stock_status() ),
+			'stock_quantity' => $this->stock_quantity( $product ),
+			'categories'     => $this->term_names( $product, 'get_category_ids', 'product_cat' ),
+			'tags'           => $this->term_names( $product, 'get_tag_ids', 'product_tag' ),
+			'attributes'     => $this->attributes( $product ),
+			'weight'         => $this->weight( $product ),
+			'dimensions'     => $this->dimensions( $product ),
+			'images'         => $this->images( $product ),
+			'slug'           => $this->non_empty( $post->post_name ),
+			'published'      => $this->iso_date( $post->post_date_gmt ),
+			'modified'       => $this->iso_date( $post->post_modified_gmt ),
+			'language'       => str_replace( '_', '-', get_locale() ),
+			'word_count'     => $word_count,
+			'tokens'         => Headers::estimate_tokens( $body ),
+		);
+
+		/**
+		 * Filter the product frontmatter field map before serialisation.
+		 *
+		 * @param array<string,mixed> $data    Frontmatter fields.
+		 * @param WP_Post             $post    Source product post.
+		 * @param mixed               $product Product object.
+		 */
+		return (array) apply_filters( 'tokenwise_product_frontmatter_data', $data, $post, $product );
+	}
+
+	/**
+	 * The product's own `.md` URL (suffix for pretty permalinks, query else).
+	 *
+	 * @param WP_Post $post Product post.
+	 */
+	private function markdown_url( WP_Post $post ): string {
+		$permalink = get_permalink( $post );
+		if ( get_option( 'permalink_structure' ) ) {
+			return untrailingslashit( $permalink ) . '.md';
+		}
+		return add_query_arg( 'output_format', 'md', $permalink );
+	}
+
+	/**
+	 * Stock quantity as an int, or null when not managed.
+	 *
+	 * @param mixed $product Product object.
+	 */
+	private function stock_quantity( $product ): ?int {
+		$quantity = $product->get_stock_quantity();
+		return null === $quantity ? null : (int) $quantity;
+	}
+
+	/**
+	 * Term names for a product taxonomy, or null when none.
+	 *
+	 * @param mixed  $product  Product object.
+	 * @param string $id_getter Getter returning term IDs.
+	 * @param string $taxonomy  Taxonomy name.
+	 * @return string[]|null
+	 */
+	private function term_names( $product, string $id_getter, string $taxonomy ): ?array {
+		$ids = $product->{$id_getter}();
+		if ( ! is_array( $ids ) || array() === $ids ) {
+			return null;
+		}
+
+		$names = array();
+		foreach ( $ids as $id ) {
+			$term = get_term( (int) $id, $taxonomy );
+			if ( $term && ! is_wp_error( $term ) ) {
+				$names[] = $term->name;
+			}
+		}
+		return array() !== $names ? $names : null;
+	}
+
+	/**
+	 * Attribute label => option values map, or null when none.
+	 *
+	 * @param mixed $product Product object.
+	 * @return array<string,string[]>|null
+	 */
+	private function attributes( $product ): ?array {
+		$attributes = $product->get_attributes();
+		if ( ! is_array( $attributes ) || array() === $attributes ) {
+			return null;
+		}
+
+		$map = array();
+		foreach ( $attributes as $attribute ) {
+			$label   = wc_attribute_label( $attribute->get_name() );
+			$options = $this->attribute_options( $attribute );
+			if ( '' !== trim( (string) $label ) && array() !== $options ) {
+				$map[ $label ] = $options;
+			}
+		}
+		return array() !== $map ? $map : null;
+	}
+
+	/**
+	 * Resolve an attribute's option values to display names.
+	 *
+	 * @param mixed $attribute WC_Product_Attribute.
+	 * @return string[]
+	 */
+	private function attribute_options( $attribute ): array {
+		$names = array();
+		if ( $attribute->is_taxonomy() ) {
+			foreach ( $attribute->get_options() as $term_id ) {
+				$term = get_term( (int) $term_id, $attribute->get_name() );
+				if ( $term && ! is_wp_error( $term ) ) {
+					$names[] = $term->name;
+				}
+			}
+			return $names;
+		}
+
+		foreach ( $attribute->get_options() as $option ) {
+			$option = trim( (string) $option );
+			if ( '' !== $option ) {
+				$names[] = $option;
+			}
+		}
+		return $names;
+	}
+
+	/**
+	 * Weight with the store unit appended, or null when absent.
+	 *
+	 * @param mixed $product Product object.
+	 */
+	private function weight( $product ): ?string {
+		$weight = trim( (string) $product->get_weight() );
+		if ( '' === $weight ) {
+			return null;
+		}
+		$unit = function_exists( 'get_option' ) ? (string) get_option( 'woocommerce_weight_unit' ) : '';
+		return '' !== $unit ? $weight . ' ' . $unit : $weight;
+	}
+
+	/**
+	 * Formatted dimensions string, or null when absent.
+	 *
+	 * @param mixed $product Product object.
+	 */
+	private function dimensions( $product ): ?string {
+		$length = trim( (string) $product->get_length() );
+		$width  = trim( (string) $product->get_width() );
+		$height = trim( (string) $product->get_height() );
+
+		if ( '' === $length && '' === $width && '' === $height ) {
+			return null;
+		}
+
+		$unit       = function_exists( 'get_option' ) ? (string) get_option( 'woocommerce_dimension_unit' ) : '';
+		$dimensions = $length . ' × ' . $width . ' × ' . $height;
+		return '' !== $unit ? $dimensions . ' ' . $unit : $dimensions;
+	}
+
+	/**
+	 * Absolute image URLs (featured first, then gallery), or null when none.
+	 *
+	 * @param mixed $product Product object.
+	 * @return string[]|null
+	 */
+	private function images( $product ): ?array {
+		$ids = array();
+
+		$featured = (int) $product->get_image_id();
+		if ( $featured > 0 ) {
+			$ids[] = $featured;
+		}
+		foreach ( (array) $product->get_gallery_image_ids() as $gallery_id ) {
+			$ids[] = (int) $gallery_id;
+		}
+
+		$urls = array();
+		foreach ( array_unique( $ids ) as $id ) {
+			$url = wp_get_attachment_image_url( $id, 'full' );
+			if ( is_string( $url ) && '' !== $url ) {
+				$urls[] = $url;
+			}
+		}
+		return array() !== $urls ? $urls : null;
+	}
+
+	/**
+	 * Convert a GMT datetime string to ISO 8601 (UTC), or null when invalid.
+	 *
+	 * @param string $gmt_datetime A `Y-m-d H:i:s` GMT string.
+	 */
+	private function iso_date( string $gmt_datetime ): ?string {
+		$gmt_datetime = trim( $gmt_datetime );
+		if ( '' === $gmt_datetime || str_starts_with( $gmt_datetime, '0000-00-00' ) ) {
+			return null;
+		}
+		$timestamp = strtotime( $gmt_datetime . ' GMT' );
+		return false !== $timestamp ? gmdate( 'Y-m-d\TH:i:s\Z', $timestamp ) : null;
+	}
+
+	/**
+	 * Return the trimmed string, or null when empty.
+	 *
+	 * @param string $value Candidate value.
+	 */
+	private function non_empty( string $value ): ?string {
+		$value = trim( $value );
+		return '' !== $value ? $value : null;
+	}
+
+	/**
+	 * Collapse runs of whitespace to single spaces.
+	 *
+	 * @param string $text Text to normalise.
+	 */
+	private function collapse_whitespace( string $text ): string {
+		return (string) preg_replace( '/\s+/', ' ', $text );
+	}
+
+	/**
+	 * Count words in the rendered body.
+	 *
+	 * @param string $body Markdown body.
+	 */
+	private function count_words( string $body ): int {
+		$plain = trim( wp_strip_all_tags( $body ) );
+		if ( '' === $plain ) {
+			return 0;
+		}
+		$words = preg_split( '/\s+/', $plain );
+		return is_array( $words ) ? count( $words ) : 0;
+	}
+}

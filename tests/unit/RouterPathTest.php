@@ -23,6 +23,7 @@ use Tokenwise\Negotiator;
 use Tokenwise\Options;
 use Tokenwise\Renderer;
 use Tokenwise\Router;
+use Tokenwise\WooCommerce;
 
 /**
  * @covers \Tokenwise\Router
@@ -60,7 +61,8 @@ final class RouterPathTest extends TestCase {
 			$renderer,
 			new Headers( $options ),
 			new Cache( $options ),
-			new Archive_Renderer( $eligibility )
+			new Archive_Renderer( $eligibility ),
+			new WooCommerce( $options, new Converter( $options ), new Frontmatter() )
 		);
 
 		$method = new ReflectionMethod( Router::class, 'validate_path' );

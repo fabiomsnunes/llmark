@@ -130,6 +130,13 @@ final class Plugin {
 	}
 
 	/**
+	 * Shared WooCommerce product renderer.
+	 */
+	public function woocommerce(): WooCommerce {
+		return $this->services['woocommerce'] ??= new WooCommerce( $this->options(), $this->converter(), $this->frontmatter() );
+	}
+
+	/**
 	 * Shared front-end router.
 	 */
 	public function router(): Router {
@@ -140,7 +147,8 @@ final class Plugin {
 			$this->renderer(),
 			$this->headers(),
 			$this->cache(),
-			$this->archive_renderer()
+			$this->archive_renderer(),
+			$this->woocommerce()
 		);
 	}
 
