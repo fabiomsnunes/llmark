@@ -84,7 +84,7 @@ final class Discovery {
 			return;
 		}
 
-		header( 'Link: <' . $url . '>; rel="alternate"; type="text/markdown"', false );
+		header( 'Link: <' . esc_url( $url ) . '>; rel="alternate"; type="text/markdown"', false );
 	}
 
 	/**
