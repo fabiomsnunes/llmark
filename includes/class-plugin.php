@@ -31,6 +31,13 @@ final class Plugin {
 	private bool $booted = false;
 
 	/**
+	 * Shared services, lazily created.
+	 *
+	 * @var array<string,object>
+	 */
+	private array $services = array();
+
+	/**
 	 * Retrieve the shared instance.
 	 */
 	public static function instance(): Plugin {
@@ -44,6 +51,27 @@ final class Plugin {
 	 * Private constructor — use {@see Plugin::instance()}.
 	 */
 	private function __construct() {}
+
+	/**
+	 * Shared options reader.
+	 */
+	public function options(): Options {
+		return $this->services['options'] ??= new Options();
+	}
+
+	/**
+	 * Shared eligibility gate.
+	 */
+	public function eligibility(): Eligibility {
+		return $this->services['eligibility'] ??= new Eligibility( $this->options() );
+	}
+
+	/**
+	 * Shared Accept-header negotiator.
+	 */
+	public function negotiator(): Negotiator {
+		return $this->services['negotiator'] ??= new Negotiator();
+	}
 
 	/**
 	 * Register hooks and wire components. Runs once on `plugins_loaded`.

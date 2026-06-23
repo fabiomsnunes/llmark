@@ -16,7 +16,10 @@
 	<exclude-pattern>/vendor-prefixed/*</exclude-pattern>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/_planning/*</exclude-pattern>
+	<exclude-pattern>/docs/*</exclude-pattern>
 	<exclude-pattern>/tests/fixtures/*</exclude-pattern>
+	<!-- Build-tooling config with a php-scoper-mandated filename; not shipped. -->
+	<exclude-pattern>/scoper.inc.php</exclude-pattern>
 
 	<rule ref="WordPress"/>
 	<rule ref="WordPress-Docs"/>
@@ -40,5 +43,28 @@
 				<element value="Tokenwise"/>
 			</property>
 		</properties>
+	</rule>
+
+	<!-- Tests: relax documentation/analysis sniffs that add noise to fixtures. -->
+	<rule ref="Squiz.Commenting.FunctionComment.Missing">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.CodeAnalysis.AssignmentInTernaryCondition">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting.FunctionComment.MissingParamTag">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Commenting.DocComment.MissingShort">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Commenting.VariableComment.Missing">
+		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
 </ruleset>
