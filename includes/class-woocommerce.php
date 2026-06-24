@@ -226,7 +226,15 @@ class WooCommerce {
 	 */
 	private function variations_table( $product ): string {
 		$variations = $product->get_available_variations( 'objects' );
-		if ( ! is_array( $variations ) || array() === $variations ) {
+		if ( ! is_array( $variations ) ) {
+			return '';
+		}
+
+		// The 'objects' return type was added in WooCommerce 6.9; older versions
+		// ignore the argument and return arrays. Drop any non-objects so the
+		// variation method calls below can't fatal on an unexpectedly old store.
+		$variations = array_values( array_filter( $variations, 'is_object' ) );
+		if ( array() === $variations ) {
 			return '';
 		}
 
