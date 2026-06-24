@@ -98,7 +98,7 @@ class WooCommerce {
 
 		$description_html = (string) $product->get_description();
 		$body             = $this->body( $post, $product, $description_html );
-		$word_count       = $this->count_words( $body );
+		$word_count       = Format::word_count( $body );
 
 		$document = '';
 		if ( $this->options->frontmatter_enabled() ) {
@@ -126,9 +126,9 @@ class WooCommerce {
 	public function product_list_item( $product ): string {
 		$name = trim( wp_strip_all_tags( (string) $product->get_name() ) );
 		$url  = (string) get_permalink( $product->get_id() );
-		$line = '- [' . $name . '](' . $url . ')';
+		$line = '- [' . Links::escape_link_text( $name ) . '](' . $url . ')';
 
-		$price = trim( wp_strip_all_tags( (string) $product->get_price_html() ) );
+		$price = $this->price_text( $product );
 		if ( '' !== $price ) {
 			$line .= ' — ' . $price;
 		}
@@ -139,6 +139,17 @@ class WooCommerce {
 		}
 
 		return $line;
+	}
+
+	/**
+	 * Resolve a product from a post and render its archive line, or null when
+	 * the product can't be resolved. The seam the archive renderer drives.
+	 *
+	 * @param WP_Post $post Product post.
+	 */
+	public function list_item_for( WP_Post $post ): ?string {
+		$product = $this->product_for( $post );
+		return $product ? $this->product_list_item( $product ) : null;
 	}
 
 	/**
@@ -318,8 +329,8 @@ class WooCommerce {
 			'dimensions'     => $this->dimensions( $product ),
 			'images'         => $this->images( $product ),
 			'slug'           => $this->non_empty( $post->post_name ),
-			'published'      => $this->iso_date( $post->post_date_gmt ),
-			'modified'       => $this->iso_date( $post->post_modified_gmt ),
+			'published'      => Format::iso_date( $post->post_date_gmt ),
+			'modified'       => Format::iso_date( $post->post_modified_gmt ),
 			'language'       => str_replace( '_', '-', get_locale() ),
 			'word_count'     => $word_count,
 			'tokens'         => Headers::estimate_tokens( $body ),
@@ -489,20 +500,6 @@ class WooCommerce {
 	}
 
 	/**
-	 * Convert a GMT datetime string to ISO 8601 (UTC), or null when invalid.
-	 *
-	 * @param string $gmt_datetime A `Y-m-d H:i:s` GMT string.
-	 */
-	private function iso_date( string $gmt_datetime ): ?string {
-		$gmt_datetime = trim( $gmt_datetime );
-		if ( '' === $gmt_datetime || str_starts_with( $gmt_datetime, '0000-00-00' ) ) {
-			return null;
-		}
-		$timestamp = strtotime( $gmt_datetime . ' GMT' );
-		return false !== $timestamp ? gmdate( 'Y-m-d\TH:i:s\Z', $timestamp ) : null;
-	}
-
-	/**
 	 * Return the trimmed string, or null when empty.
 	 *
 	 * @param string $value Candidate value.
@@ -522,16 +519,35 @@ class WooCommerce {
 	}
 
 	/**
-	 * Count words in the rendered body.
+	 * A clean, single-line price for an archive listing, read from the data
+	 * layer rather than `get_price_html()` — the latter carries HTML entities
+	 * and visually-hidden "Original price was…/Current price is…" text that turn
+	 * to noise once stripped. Variable products show a min–max range.
 	 *
-	 * @param string $body Markdown body.
+	 * @param mixed $product Product object.
 	 */
-	private function count_words( string $body ): int {
-		$plain = trim( wp_strip_all_tags( $body ) );
-		if ( '' === $plain ) {
-			return 0;
+	private function price_text( $product ): string {
+		if ( 'variable' === $product->get_type() ) {
+			$min = (string) $product->get_variation_price( 'min', true );
+			$max = (string) $product->get_variation_price( 'max', true );
+			if ( '' === $min ) {
+				return '';
+			}
+			return $min === $max ? $this->money( $min ) : $this->money( $min ) . ' – ' . $this->money( $max );
 		}
-		$words = preg_split( '/\s+/', $plain );
-		return is_array( $words ) ? count( $words ) : 0;
+
+		$price = (string) $product->get_price();
+		return '' === $price ? '' : $this->money( $price );
+	}
+
+	/**
+	 * Format a numeric amount as a plain-text price: WooCommerce formatting
+	 * (currency symbol, decimals, thousands) with markup stripped and entities
+	 * decoded so it reads cleanly in Markdown.
+	 *
+	 * @param string $amount Raw numeric amount.
+	 */
+	private function money( string $amount ): string {
+		return trim( html_entity_decode( wp_strip_all_tags( (string) wc_price( $amount ) ), ENT_QUOTES, 'UTF-8' ) );
 	}
 }

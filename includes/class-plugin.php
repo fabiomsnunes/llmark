@@ -112,7 +112,7 @@ final class Plugin {
 	 * Shared archive renderer.
 	 */
 	public function archive_renderer(): Archive_Renderer {
-		return $this->services['archive_renderer'] ??= new Archive_Renderer( $this->eligibility() );
+		return $this->services['archive_renderer'] ??= new Archive_Renderer( $this->eligibility(), $this->options(), $this->woocommerce() );
 	}
 
 	/**

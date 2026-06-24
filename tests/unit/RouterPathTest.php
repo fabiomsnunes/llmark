@@ -54,6 +54,7 @@ final class RouterPathTest extends TestCase {
 		$options     = new Options();
 		$renderer    = new Renderer( $options, new Converter( $options ), new Frontmatter() );
 		$eligibility = new Eligibility( $options );
+		$woocommerce = new WooCommerce( $options, new Converter( $options ), new Frontmatter() );
 		$router      = new Router(
 			$options,
 			$eligibility,
@@ -61,8 +62,8 @@ final class RouterPathTest extends TestCase {
 			$renderer,
 			new Headers( $options ),
 			new Cache( $options ),
-			new Archive_Renderer( $eligibility ),
-			new WooCommerce( $options, new Converter( $options ), new Frontmatter() )
+			new Archive_Renderer( $eligibility, $options, $woocommerce ),
+			$woocommerce
 		);
 
 		$method = new ReflectionMethod( Router::class, 'validate_path' );

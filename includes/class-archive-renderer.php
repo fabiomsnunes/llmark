@@ -35,12 +35,30 @@ final class Archive_Renderer {
 	private Eligibility $eligibility;
 
 	/**
+	 * Options reader (gates the WooCommerce line treatment).
+	 *
+	 * @var Options
+	 */
+	private Options $options;
+
+	/**
+	 * WooCommerce product renderer, for product archive lines (price + excerpt).
+	 *
+	 * @var WooCommerce
+	 */
+	private WooCommerce $woocommerce;
+
+	/**
 	 * Construct the archive renderer.
 	 *
 	 * @param Eligibility $eligibility Eligibility gate.
+	 * @param Options     $options     Plugin options.
+	 * @param WooCommerce $woocommerce WooCommerce product renderer.
 	 */
-	public function __construct( Eligibility $eligibility ) {
+	public function __construct( Eligibility $eligibility, Options $options, WooCommerce $woocommerce ) {
 		$this->eligibility = $eligibility;
+		$this->options     = $options;
+		$this->woocommerce = $woocommerce;
 	}
 
 	/**
@@ -55,18 +73,18 @@ final class Archive_Renderer {
 		$current_page = max( 1, (int) $query->get( 'paged' ) );
 		$total_pages  = max( 1, (int) $query->max_num_pages );
 
-		$items = $this->items( $query );
-		$body  = $this->body( $title, $items, $current_page, $total_pages );
+		$lines = $this->items( $query );
+		$body  = $this->body( $title, $lines, $current_page, $total_pages );
 
 		$document = '';
-		$front    = $this->frontmatter_data( $query, $title, $canonical, $current_page, $total_pages, count( $items ) );
+		$front    = $this->frontmatter_data( $query, $title, $canonical, $current_page, $total_pages, count( $lines ) );
 		$rendered = ( new Frontmatter() )->render( $front );
 		if ( '' !== $rendered ) {
 			$document .= $rendered . "\n";
 		}
 		$document .= $body;
 
-		$word_count = str_word_count( wp_strip_all_tags( $body ) );
+		$word_count = Format::word_count( $body );
 
 		return array(
 			'markdown'        => $document,
@@ -115,24 +133,50 @@ final class Archive_Renderer {
 	}
 
 	/**
-	 * Eligible posts in the current query as link-list items.
+	 * Eligible posts in the current query as pre-rendered Markdown link lines.
 	 *
 	 * @param WP_Query $query Main query.
-	 * @return array<int,array{title:string,url:string,excerpt:string}>
+	 * @return string[]
 	 */
 	private function items( WP_Query $query ): array {
-		$items = array();
+		$lines = array();
 		foreach ( (array) $query->posts as $post ) {
 			if ( ! $post instanceof WP_Post || ! $this->eligibility->is_eligible( $post ) ) {
 				continue;
 			}
-			$items[] = array(
-				'title'   => wp_strip_all_tags( get_the_title( $post ) ),
-				'url'     => Links::markdown_url( (string) get_permalink( $post ) ),
-				'excerpt' => $this->excerpt( $post ),
-			);
+			$lines[] = $this->item_line( $post );
 		}
-		return $items;
+		return $lines;
+	}
+
+	/**
+	 * One Markdown link line for a post. Products with the WooCommerce renderer
+	 * active get a price-aware line from the data layer; everything else gets a
+	 * title + excerpt line.
+	 *
+	 * @param WP_Post $post Eligible post.
+	 */
+	private function item_line( WP_Post $post ): string {
+		if ( 'product' === $post->post_type
+			&& $this->options->woocommerce_enabled()
+			&& $this->woocommerce->is_active()
+		) {
+			$product_line = $this->woocommerce->list_item_for( $post );
+			if ( null !== $product_line ) {
+				return $product_line;
+			}
+		}
+
+		$title = Links::escape_link_text( wp_strip_all_tags( get_the_title( $post ) ) );
+		$url   = Links::markdown_url( (string) get_permalink( $post ) );
+		$line  = '- [' . $title . '](' . $url . ')';
+
+		$excerpt = $this->excerpt( $post );
+		if ( '' !== $excerpt ) {
+			$line .= ' — ' . $excerpt;
+		}
+
+		return $line;
 	}
 
 	/**
@@ -148,14 +192,14 @@ final class Archive_Renderer {
 	}
 
 	/**
-	 * The Markdown body: title, items and a next-page link.
+	 * The Markdown body: title, item lines and a next-page link.
 	 *
-	 * @param string                                                   $title        Archive title.
-	 * @param array<int,array{title:string,url:string,excerpt:string}> $items        Items.
-	 * @param int                                                      $current_page Current page.
-	 * @param int                                                      $total_pages  Total pages.
+	 * @param string   $title        Archive title.
+	 * @param string[] $item_lines   Pre-rendered Markdown link lines.
+	 * @param int      $current_page Current page.
+	 * @param int      $total_pages  Total pages.
 	 */
-	private function body( string $title, array $items, int $current_page, int $total_pages ): string {
+	private function body( string $title, array $item_lines, int $current_page, int $total_pages ): string {
 		$lines = array( '# ' . str_replace( array( "\r", "\n" ), ' ', $title ), '' );
 
 		$description = wp_strip_all_tags( (string) get_the_archive_description() );
@@ -164,16 +208,10 @@ final class Archive_Renderer {
 			$lines[] = '';
 		}
 
-		if ( array() === $items ) {
+		if ( array() === $item_lines ) {
 			$lines[] = '_No entries._';
 		} else {
-			foreach ( $items as $item ) {
-				$line = '- [' . $item['title'] . '](' . $item['url'] . ')';
-				if ( '' !== $item['excerpt'] ) {
-					$line .= ' — ' . $item['excerpt'];
-				}
-				$lines[] = $line;
-			}
+			$lines = array_merge( $lines, $item_lines );
 		}
 
 		if ( $current_page < $total_pages ) {

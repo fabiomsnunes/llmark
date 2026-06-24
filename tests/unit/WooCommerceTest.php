@@ -47,6 +47,9 @@ final class WooCommerceTest extends TestCase {
 		Functions\when( 'wc_attribute_label' )->alias(
 			static fn ( $name ) => ucfirst( (string) str_replace( array( 'pa_', 'attribute_' ), '', (string) $name ) )
 		);
+		Functions\when( 'wc_price' )->alias(
+			static fn ( $amount ) => '<span class="amount">&euro;' . number_format( (float) $amount, 2 ) . '</span>'
+		);
 		Functions\when( 'get_option' )->alias(
 			static function ( string $name, $default_value = false ) {
 				$map = array(
