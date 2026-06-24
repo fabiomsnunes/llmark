@@ -18,8 +18,6 @@
 	<exclude-pattern>/_planning/*</exclude-pattern>
 	<exclude-pattern>/docs/*</exclude-pattern>
 	<exclude-pattern>/tests/fixtures/*</exclude-pattern>
-	<!-- Build-tooling config with a php-scoper-mandated filename; not shipped. -->
-	<exclude-pattern>/scoper.inc.php</exclude-pattern>
 
 	<rule ref="WordPress"/>
 	<rule ref="WordPress-Docs"/>

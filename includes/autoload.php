@@ -1,9 +1,12 @@
 <?php
 /**
- * Autoloader for Tokenwise classes and the vendor-prefixed library.
+ * Autoloader for Tokenwise's own classes.
  *
- * Plugin classes:  Tokenwise\Foo_Bar               -> includes/class-foo-bar.php
- * Bundled library: Tokenwise\Vendor\League\...\Foo  -> vendor-prefixed/src/Foo.php
+ * Plugin classes:  Tokenwise\Foo_Bar -> includes/class-foo-bar.php
+ *
+ * Bundled third-party libraries live under the `Tokenwise\Vendor\` namespace
+ * and are autoloaded by Strauss's generated `vendor-prefixed/autoload.php`,
+ * required below.
  *
  * @package Tokenwise
  */
@@ -14,18 +17,13 @@ namespace Tokenwise;
 
 defined( 'ABSPATH' ) || exit;
 
+$tokenwise_vendor_autoload = PLUGIN_DIR . 'vendor-prefixed/autoload.php';
+if ( is_readable( $tokenwise_vendor_autoload ) ) {
+	require_once $tokenwise_vendor_autoload;
+}
+
 spl_autoload_register(
 	static function ( string $class_name ): void {
-		$vendor_prefix = 'Tokenwise\\Vendor\\League\\HTMLToMarkdown\\';
-		if ( str_starts_with( $class_name, $vendor_prefix ) ) {
-			$relative = substr( $class_name, strlen( $vendor_prefix ) );
-			$path     = PLUGIN_DIR . 'vendor-prefixed/src/' . str_replace( '\\', '/', $relative ) . '.php';
-			if ( is_readable( $path ) ) {
-				require_once $path;
-			}
-			return;
-		}
-
 		$plugin_prefix = 'Tokenwise\\';
 		if ( ! str_starts_with( $class_name, $plugin_prefix ) ) {
 			return;
