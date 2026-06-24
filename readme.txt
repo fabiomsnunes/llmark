@@ -14,8 +14,6 @@ Serve clean, token-light Markdown to AI agents via .md URLs, Accept headers and 
 
 Tokenwise serves AI agents and LLMs a clean, token-efficient Markdown version of your WordPress content, while human visitors keep seeing your normal HTML pages — no theme or layout changes. It uses standard HTTP content negotiation (`Accept: text/markdown`), optional `.md` URLs, and `llms.txt` discovery, so crawlers like GPTBot, ClaudeBot and PerplexityBot can discover structured, machine-readable content. It respects your `noindex` and private content, works with WooCommerce, and is lightweight.
 
-**[▶ Try Tokenwise live in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/fabiomsnunes/tokenwise/main/assets/blueprints/blueprint.json)** — a one-click WordPress Playground demo, no install needed.
-
 HTML is a poor format for machines: navigation, scripts and styling inflate the token cost of every page. Tokenwise converts the *content* of a page — not the themed chrome — into Markdown, so agents get a much smaller, cleaner document.
 
 = Three discovery surfaces, one pipeline =
