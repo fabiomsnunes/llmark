@@ -182,8 +182,10 @@ final class Negotiator {
 			}
 
 			$value = trim( $pair[1] );
+			// A malformed q is ignored (treated as absent), so the range keeps the
+			// default weight of 1.0 rather than being read as an explicit refusal.
 			if ( ! is_numeric( $value ) ) {
-				return 0.0;
+				return 1.0;
 			}
 
 			return max( 0.0, min( 1.0, (float) $value ) );

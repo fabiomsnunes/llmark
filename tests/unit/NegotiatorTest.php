@@ -55,7 +55,7 @@ final class NegotiatorTest extends TestCase {
 			'whitespace only'                       => array( '   ', false, 'Whitespace header means HTML.' ),
 			'malformed entry ignored'               => array( 'garbage, text/markdown', true, 'Malformed ranges are skipped.' ),
 			'uppercase media type normalised'       => array( 'TEXT/MARKDOWN', true, 'Media types are case-insensitive.' ),
-			'invalid q falls to refusal'            => array( 'text/markdown;q=abc', false, 'Non-numeric q is treated as 0.' ),
+			'invalid q ignored (defaults to 1.0)'   => array( 'text/markdown;q=abc', true, 'A malformed q is ignored, keeping the default weight.' ),
 		);
 	}
 
