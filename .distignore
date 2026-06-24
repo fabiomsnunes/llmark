@@ -19,3 +19,4 @@ composer.lock
 phpcs.xml.dist
 phpunit.xml.dist
 *.zip
+.DS_Store
