@@ -68,7 +68,7 @@ final class Renderer {
 		$html = $this->prepare_html( $html );
 		$body = $this->converter->convert( $html );
 
-		$word_count = $this->count_words( $body );
+		$word_count = Format::word_count( $body );
 		$document   = $this->assemble( $post, $body, $word_count );
 
 		return array(
@@ -213,8 +213,8 @@ final class Renderer {
 			'type'         => $post->post_type,
 			'slug'         => $post->post_name,
 			'author'       => $this->author( $post ),
-			'published'    => $this->iso_date( $post->post_date_gmt ),
-			'modified'     => $this->iso_date( $post->post_modified_gmt ),
+			'published'    => Format::iso_date( $post->post_date_gmt ),
+			'modified'     => Format::iso_date( $post->post_modified_gmt ),
 			'language'     => str_replace( '_', '-', get_locale() ),
 			'taxonomies'   => $this->taxonomies( $post ),
 			'word_count'   => $word_count,
@@ -310,33 +310,5 @@ final class Renderer {
 			}
 		}
 		return array() !== $grouped ? $grouped : null;
-	}
-
-	/**
-	 * Convert a GMT datetime string to ISO 8601 (UTC), or null when invalid.
-	 *
-	 * @param string $gmt_datetime A `Y-m-d H:i:s` GMT string.
-	 */
-	private function iso_date( string $gmt_datetime ): ?string {
-		$gmt_datetime = trim( $gmt_datetime );
-		if ( '' === $gmt_datetime || str_starts_with( $gmt_datetime, '0000-00-00' ) ) {
-			return null;
-		}
-		$timestamp = strtotime( $gmt_datetime . ' GMT' );
-		return false !== $timestamp ? gmdate( 'Y-m-d\TH:i:s\Z', $timestamp ) : null;
-	}
-
-	/**
-	 * Count words in the rendered body.
-	 *
-	 * @param string $body Markdown body.
-	 */
-	private function count_words( string $body ): int {
-		$plain = trim( wp_strip_all_tags( $body ) );
-		if ( '' === $plain ) {
-			return 0;
-		}
-		$words = preg_split( '/\s+/', $plain );
-		return is_array( $words ) ? count( $words ) : 0;
 	}
 }

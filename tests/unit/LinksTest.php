@@ -78,11 +78,4 @@ final class LinksTest extends TestCase {
 		$this->with_permalinks( true );
 		$this->assertSame( '', Links::markdown_url( '' ) );
 	}
-
-	public function test_has_pretty_permalinks_reflects_option(): void {
-		$this->with_permalinks( true );
-		$this->assertTrue( Links::has_pretty_permalinks() );
-		$this->with_permalinks( false );
-		$this->assertFalse( Links::has_pretty_permalinks() );
-	}
 }

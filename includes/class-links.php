@@ -53,9 +53,17 @@ final class Links {
 	}
 
 	/**
-	 * Whether the site uses pretty permalinks.
+	 * Escape the *text* part of a Markdown link so brackets in a title can't
+	 * break the `[text](url)` syntax. A title like `Review: [Book]` would
+	 * otherwise emit an unparsable link.
+	 *
+	 * @param string $text Raw link text.
 	 */
-	public static function has_pretty_permalinks(): bool {
-		return (bool) get_option( 'permalink_structure' );
+	public static function escape_link_text( string $text ): string {
+		return str_replace(
+			array( '\\', '[', ']' ),
+			array( '\\\\', '\\[', '\\]' ),
+			$text
+		);
 	}
 }

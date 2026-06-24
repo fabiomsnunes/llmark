@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 final class Llms_Txt {
 
 	private const TRANSIENT_PREFIX = 'tokenwise_llms_';
-	private const MAX_PER_TYPE     = 500;
+	private const MAX_PER_TYPE     = 100;
 
 	/**
 	 * Options reader.
@@ -156,7 +156,7 @@ final class Llms_Txt {
 			if ( ! $post instanceof WP_Post || ! $this->eligibility->is_eligible( $post ) ) {
 				continue;
 			}
-			$title     = wp_strip_all_tags( get_the_title( $post ) );
+			$title     = Links::escape_link_text( wp_strip_all_tags( get_the_title( $post ) ) );
 			$url       = Links::markdown_url( (string) get_permalink( $post ) );
 			$entries[] = '- [' . $title . '](' . $url . ')';
 		}
