@@ -109,8 +109,7 @@ final class Eligibility {
 			|| $this->has_yoast_noindex( $post->ID )
 			|| $this->has_rank_math_noindex( $post->ID )
 			|| $this->has_seopress_noindex( $post->ID )
-			|| $this->has_aioseo_noindex( $post->ID )
-			|| $this->has_core_robots_noindex( $post );
+			|| $this->has_aioseo_noindex( $post->ID );
 
 		/**
 		 * Filter whether a post is considered noindexed (and therefore withheld).
@@ -185,19 +184,5 @@ final class Eligibility {
 		} catch ( \Throwable $e ) {
 			return false;
 		}
-	}
-
-	/**
-	 * Secondary signal: attempt to read the resolved `wp_robots` array. This is
-	 * unreliable on its own (SEO plugins finalise it during `wp_head`, after we
-	 * serve) but is a cheap, zero-false-positive addition to the direct reads.
-	 *
-	 * @param WP_Post $post Post (context for filters).
-	 */
-	private function has_core_robots_noindex( WP_Post $post ): bool {
-		unset( $post );
-		// Reading WordPress core's own `wp_robots` filter, not defining a hook.
-		$robots = apply_filters( 'wp_robots', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-		return is_array( $robots ) && ! empty( $robots['noindex'] );
 	}
 }
