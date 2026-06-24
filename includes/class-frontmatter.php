@@ -82,15 +82,15 @@ final class Frontmatter {
 	 * Emit a list as a block sequence (`- item` lines), recursing into nested
 	 * maps/sequences as needed.
 	 *
-	 * @param array<int,mixed> $list   List to emit.
+	 * @param array<int,mixed> $items  List to emit.
 	 * @param int              $indent Current indent depth.
 	 * @return string[] Rendered lines.
 	 */
-	private function emit_sequence( array $list, int $indent ): array {
+	private function emit_sequence( array $items, int $indent ): array {
 		$pad   = str_repeat( '  ', $indent );
 		$lines = array();
 
-		foreach ( $list as $item ) {
+		foreach ( $items as $item ) {
 			if ( null === $item ) {
 				continue;
 			}
