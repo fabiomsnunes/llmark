@@ -1,6 +1,8 @@
 # Files and folders excluded from the WordPress.org distribution build.
 /.git
 /.github
+/.wordpress-org
+/.assets
 /.phpunit.cache
 /docs
 /tests
