@@ -1,6 +1,6 @@
 === Tokenwise – Markdown for AI Agents & LLMs ===
 Contributors: fabiomsnunes
-Tags: markdown, ai, llms-txt, ai-agents, llm
+Tags: markdown, llms-txt, ai, woocommerce, llm
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 8.1
@@ -8,69 +8,70 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Serve clean, token-light Markdown to AI agents via .md URLs, Accept headers and llms.txt. Humans keep your normal HTML. Respects noindex.
+Converts your WordPress & WooCommerce content to clean Markdown on the fly for AI agents and LLMs. Humans still get your HTML.
 
 == Description ==
 
-Tokenwise serves AI agents and LLMs a clean, token-efficient Markdown version of your WordPress content, while human visitors keep seeing your normal HTML pages — no theme or layout changes. It uses standard HTTP content negotiation (`Accept: text/markdown`), optional `.md` URLs, and `llms.txt` discovery, so crawlers like GPTBot, ClaudeBot and PerplexityBot can discover structured, machine-readable content. It respects your `noindex` and private content, works with WooCommerce, and is lightweight.
+Tokenwise gives AI agents a clean Markdown version of your WordPress content, so assistants like ChatGPT, Claude and Perplexity (and crawlers like GPTBot and ClaudeBot) read what you mean instead of your cluttered HTML. Humans keep seeing your normal site, and there's nothing to set up.
 
-HTML is a poor format for machines: navigation, scripts and styling inflate the token cost of every page. Tokenwise converts the *content* of a page — not the themed chrome — into Markdown, so agents get a much smaller, cleaner document.
+* **Automatic.** Install, activate, done. Markdown is generated on the fly when an agent asks; browsers always get your normal HTML.
+* **WooCommerce-aware.** Products come with the real price, stock, SKU and variations, read live from WooCommerce instead of scraped off the page.
+* **Private stays private.** Nothing you've set to `noindex`, private or password-protected is ever exposed to agents.
+* **Easy to discover.** An optional `llms.txt` index and link hints point agents straight at your Markdown.
+* **Solid under the hood.** Markdown is produced by league/html-to-markdown, an open-source converter with over 30 million downloads, and comes with clean YAML frontmatter. No bloat, no phone-home, no lock-in.
 
-= Three discovery surfaces, one pipeline =
-
-* **`/page.md`** — append `.md` to any eligible URL (the primary, CDN-safe surface).
-* **`?output_format=md`** — a query parameter, handy for links, testing and tooling.
-* **`Accept: text/markdown`** — standards-correct content negotiation parsed per RFC 7231 (media ranges and q-values, honouring `q=0` refusals). Browsers and unknown clients always get HTML.
-
-= What makes it different =
-
-* **Respects what you deliberately hid.** A non-bypassable gate withholds Markdown for `noindex`, private, password-protected and per-post-excluded content — across Yoast, Rank Math, SEOPress and All in One SEO. Agents never see what search engines can't.
-* **Converts content, not the whole page.** A mature converter (`league/html-to-markdown`) runs on the rendered post content, with GFM tables and language-aware fenced code.
-* **Safe YAML frontmatter.** Title, description, canonical URL, dates, language, taxonomies and token counts — emitted through a serializer that quotes and escapes every value, so the frontmatter always parses.
-* **Discovery hints.** A `<link rel="alternate" type="text/markdown">` tag and an RFC 8288 `Link:` header point agents at the Markdown twin.
-* **WooCommerce-aware.** Products are read from the WooCommerce data layer (`wc_get_product()`), not scraped from HTML — accurate price, SKU, stock, attributes and a variations table.
-* **Caching that actually invalidates.** Markdown is rendered once and cached, then purged when you edit the post, change terms or update settings.
-* **Optional `llms.txt`.** A single index file of your Markdown URLs, off by default.
-
-== Installation ==
-
-1. Upload the plugin to `/wp-content/plugins/tokenwise`, or install it through the **Plugins** screen in WordPress.
-2. Activate it through the **Plugins** screen.
-3. Visit **Settings → Tokenwise** to choose which post types are served and tune the options.
-
-== Frequently Asked Questions ==
-
-= Does this change what my human visitors see? =
-
-No. Browsers receive your normal HTML. Markdown is only served when an agent explicitly asks for it through a `.md` URL, the `?output_format=md` query parameter, or an `Accept: text/markdown` header.
-
-= Will my noindex or private content be exposed to AI agents? =
-
-No. Tokenwise withholds Markdown for any content that is `noindex`, private, password-protected, or excluded per-post — the same gate also governs the discovery hint and the `llms.txt` listing.
-
-= Does it work with WooCommerce? =
-
-Yes. Products are rendered from the WooCommerce data layer with accurate price, SKU, stock, attributes and a variations table.
-
-= Does it work behind a full-page cache or CDN? =
-
-The `.md` URLs use distinct cache keys and are the most robust surface behind caches. `Vary: Accept` is sent on both HTML and Markdown responses; for some CDNs you may need an extra cache-key rule for the `Accept` header.
-
-= Does the plugin phone home? =
-
-No. Tokenwise sends no data to any external service.
+Agents fetch the Markdown by adding `.md` to any URL, with `?output_format=md`, or via an `Accept: text/markdown` header.
 
 == Screenshots ==
 
 1. The Settings → Tokenwise screen: enabled post types, ignore selectors and feature toggles.
 2. A post served as Markdown with YAML frontmatter.
 
+== Frequently Asked Questions ==
+
+= Does this change what my human visitors see? =
+
+No. Browsers receive your normal HTML. Markdown is only served when an agent explicitly asks for it via a `.md` URL, `?output_format=md`, or an `Accept: text/markdown` header.
+
+= Will my noindex or private content be exposed to AI agents? =
+
+No. Tokenwise withholds Markdown for any content that is `noindex`, private, password-protected, or excluded per-post. The same gate also governs the discovery hints and the `llms.txt` listing.
+
+= Does it work with WooCommerce? =
+
+Yes. Products are rendered from the WooCommerce data layer with accurate price, SKU, stock, attributes and a variations table.
+
+= I get a 404 when I add .md to a URL. Why? =
+
+Pretty permalinks must be enabled. Go to **Settings → Permalinks**, pick any structure other than "Plain", and save once to refresh the rewrite rules. The `?output_format=md` parameter works regardless of permalink settings.
+
+= Is this AEO / GEO / AI SEO? =
+
+It's the plumbing for it. Answer Engine Optimization (AEO) and Generative Engine Optimization (GEO) are about being legible to AI search and assistants. Tokenwise hands those crawlers a clean, token-light Markdown copy of your content, WooCommerce products included, so they ingest what you mean instead of wading through themed HTML.
+
+= Do I have to configure anything? =
+
+No. Once active, eligible content is served as Markdown on the fly. Visit **Settings → Tokenwise** only to change which post types are exposed or tune the behaviour.
+
+= Can developers customise the output? =
+
+Yes. Tokenwise exposes filters to control eligibility and shape the Markdown and its frontmatter:
+
+* `tokenwise_is_eligible` decides whether a given post is served as Markdown.
+* `tokenwise_frontmatter_data` (and `tokenwise_product_frontmatter_data` for WooCommerce) adds or changes YAML frontmatter fields.
+* `tokenwise_response_headers` adjusts the headers sent with Markdown responses.
+
+Which post types are exposed is set on the Settings screen, so the common case needs no code.
+
+= Does the plugin phone home? =
+
+No. Tokenwise sends no data to any external service.
+
 == Changelog ==
 
 = 1.0.0 =
-* Initial release: three request surfaces (`.md`, `?output_format=md`, `Accept`), eligibility gate, content conversion with safe frontmatter, discovery hints, lazy cache with invalidation, archive link-lists, optional `llms.txt`, WooCommerce-aware Markdown and a settings screen.
-
-== Upgrade Notice ==
-
-= 1.0.0 =
-Initial release.
+* Initial release.
+* Three ways for agents to request Markdown: `.md` URLs, `?output_format=md`, and `Accept: text/markdown` content negotiation.
+* Eligibility gate that respects `noindex`, private, password-protected and per-post-excluded content (Yoast, Rank Math, SEOPress, All in One SEO).
+* WooCommerce-aware product rendering from the data layer: price, SKU, stock, attributes and a variations table.
+* Safe YAML frontmatter, archive link-lists, optional `llms.txt`, discovery hints, and a cache that purges itself on edits.

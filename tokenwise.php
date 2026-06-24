@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Tokenwise – Markdown for AI Agents & LLMs
  * Plugin URI:        https://wordpress.org/plugins/tokenwise/
- * Description:       Serve clean, token-light Markdown to AI agents via .md URLs, Accept headers and llms.txt. Humans keep your normal HTML. Respects noindex.
+ * Description:       Converts your WordPress & WooCommerce content to clean Markdown on the fly for AI agents and LLMs. Humans still get your HTML.
  * Version:           1.0.0
  * Requires at least: 6.6
  * Requires PHP:      8.1
