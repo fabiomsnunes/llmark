@@ -153,10 +153,21 @@ final class Router {
 	 * @return array<string,string>
 	 */
 	public function advertise_vary( array $wp_headers ): array {
-		if ( $this->options->accept_negotiation() ) {
-			$existing           = isset( $wp_headers['Vary'] ) ? $wp_headers['Vary'] . ', ' : '';
-			$wp_headers['Vary'] = $existing . 'Accept';
+		if ( ! $this->options->accept_negotiation() ) {
+			return $wp_headers;
 		}
+
+		$existing = isset( $wp_headers['Vary'] ) ? (string) $wp_headers['Vary'] : '';
+		$tokens   = array_filter( array_map( 'trim', explode( ',', $existing ) ), static fn ( $token ) => '' !== $token );
+
+		foreach ( $tokens as $token ) {
+			if ( 0 === strcasecmp( $token, 'Accept' ) ) {
+				return $wp_headers;
+			}
+		}
+
+		$tokens[]           = 'Accept';
+		$wp_headers['Vary'] = implode( ', ', $tokens );
 		return $wp_headers;
 	}
 
