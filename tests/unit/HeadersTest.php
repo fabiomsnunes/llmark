@@ -2,21 +2,21 @@
 /**
  * Tests for response-header assembly and token estimation.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Headers;
-use Tokenwise\Options;
+use LLMark\Headers;
+use LLMark\Options;
 
 /**
- * @covers \Tokenwise\Headers
+ * @covers \LLMark\Headers
  */
 final class HeadersTest extends TestCase {
 
@@ -76,7 +76,7 @@ final class HeadersTest extends TestCase {
 	public function test_content_signal_added_when_filtered(): void {
 		Functions\when( 'apply_filters' )->alias(
 			static function ( string $hook, $value ) {
-				return 'tokenwise_content_signal' === $hook ? 'ai-train=yes' : $value;
+				return 'llmark_content_signal' === $hook ? 'ai-train=yes' : $value;
 			}
 		);
 		$headers = ( new Headers( new Options() ) )->for_markdown( 'https://example.test/', array( 'markdown' => 'x' ) );

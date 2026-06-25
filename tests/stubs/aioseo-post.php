@@ -3,7 +3,7 @@
  * Minimal stand-in for AIOSEO's post model, so the eligibility gate's AIOSEO
  * branch can be exercised without the real plugin installed.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 // phpcs:ignoreFile -- Replicates a third-party class shape for tests.

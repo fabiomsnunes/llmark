@@ -2,18 +2,18 @@
 /**
  * Golden-file conversion tests plus the plain-text fallback.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Converter;
-use Tokenwise\Options;
+use LLMark\Converter;
+use LLMark\Options;
 
 /**
  * A converter that pretends the bundled library is missing.
@@ -25,7 +25,7 @@ final class FallbackOnlyConverter extends Converter {
 }
 
 /**
- * @covers \Tokenwise\Converter
+ * @covers \LLMark\Converter
  */
 final class ConverterTest extends TestCase {
 
@@ -111,7 +111,7 @@ final class ConverterTest extends TestCase {
 
 	public function test_fallback_strips_tags_when_library_unavailable(): void {
 		Functions\when( 'wp_strip_all_tags' )->alias(
-			static fn ( string $text ) => trim( tokenwise_test_strip_tags( $text ) )
+			static fn ( string $text ) => trim( llmark_test_strip_tags( $text ) )
 		);
 		$converter = new FallbackOnlyConverter( new Options() );
 		$result    = $converter->convert( '<p>Hello <strong>world</strong></p>' );
@@ -121,7 +121,7 @@ final class ConverterTest extends TestCase {
 
 	public function test_fallback_preserves_paragraph_boundaries(): void {
 		Functions\when( 'wp_strip_all_tags' )->alias(
-			static fn ( string $text ) => trim( tokenwise_test_strip_tags( $text ) )
+			static fn ( string $text ) => trim( llmark_test_strip_tags( $text ) )
 		);
 		$converter = new FallbackOnlyConverter( new Options() );
 		$result    = $converter->convert( '<p>First para</p><p>Second para</p>' );
@@ -134,6 +134,6 @@ final class ConverterTest extends TestCase {
  *
  * @param string $text Input.
  */
-function tokenwise_test_strip_tags( string $text ): string {
+function llmark_test_strip_tags( string $text ): string {
 	return preg_replace( '/<[^>]*>/', '', $text ) ?? $text;
 }

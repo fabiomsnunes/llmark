@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tokenwise\Vendor\League\HTMLToMarkdown;
+namespace LLMark\Vendor\League\HTMLToMarkdown;
 
 /**
  * Interface for an HTML-to-Markdown converter.

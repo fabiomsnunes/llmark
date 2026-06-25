@@ -6,12 +6,12 @@
  * refusal, and decides between the two formats we offer — `text/html` and
  * `text/markdown` — ranking by quality first and specificity second.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 

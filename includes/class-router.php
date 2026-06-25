@@ -10,12 +10,12 @@
  * surface is strict (ineligible → 404); the other two fall back to normal HTML
  * when a post is ineligible, since the visitor asked for the page anyway.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Router {
 
-	private const QUERY_VAR_MD     = 'tokenwise_md';
+	private const QUERY_VAR_MD     = 'llmark_md';
 	private const QUERY_VAR_FORMAT = 'output_format';
 
 	/**

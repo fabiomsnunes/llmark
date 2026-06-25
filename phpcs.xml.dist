@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="Tokenwise">
-	<description>Coding standards for the Tokenwise plugin.</description>
+<ruleset name="LLMark">
+	<description>Coding standards for the LLMark plugin.</description>
 
 	<file>.</file>
 
@@ -29,7 +29,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="tokenwise"/>
+				<element value="llmark"/>
 			</property>
 		</properties>
 	</rule>
@@ -37,8 +37,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="tokenwise"/>
-				<element value="Tokenwise"/>
+				<element value="llmark"/>
+				<element value="LLMark"/>
 			</property>
 		</properties>
 	</rule>

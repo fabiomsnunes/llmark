@@ -4,12 +4,12 @@
  * renderers — kept in one place so date and word-count behaviour can't drift
  * between them.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 

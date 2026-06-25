@@ -2,23 +2,23 @@
 /**
  * Tests for the settings sanitiser and the exclude meta box save guards.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Eligibility;
-use Tokenwise\Options;
-use Tokenwise\Settings;
+use LLMark\Eligibility;
+use LLMark\Options;
+use LLMark\Settings;
 
 /**
- * @covers \Tokenwise\Settings
+ * @covers \LLMark\Settings
  */
 final class SettingsTest extends TestCase {
 
@@ -182,7 +182,7 @@ final class SettingsTest extends TestCase {
 
 	public function test_save_meta_box_without_nonce_writes_nothing(): void {
 		$this->capture_meta_functions();
-		$_POST = array( 'tokenwise_exclude' => '1' );
+		$_POST = array( 'llmark_exclude' => '1' );
 
 		$this->settings()->save_meta_box( 42 );
 
@@ -195,8 +195,8 @@ final class SettingsTest extends TestCase {
 		$this->capture_meta_functions();
 		Functions\when( 'wp_verify_nonce' )->justReturn( false );
 		$_POST = array(
-			'tokenwise_exclude_nonce' => 'bad',
-			'tokenwise_exclude'       => '1',
+			'llmark_exclude_nonce' => 'bad',
+			'llmark_exclude'       => '1',
 		);
 
 		$this->settings()->save_meta_box( 42 );
@@ -211,8 +211,8 @@ final class SettingsTest extends TestCase {
 		Functions\when( 'wp_verify_nonce' )->justReturn( true );
 		Functions\when( 'current_user_can' )->justReturn( false );
 		$_POST = array(
-			'tokenwise_exclude_nonce' => 'good',
-			'tokenwise_exclude'       => '1',
+			'llmark_exclude_nonce' => 'good',
+			'llmark_exclude'       => '1',
 		);
 
 		$this->settings()->save_meta_box( 42 );
@@ -227,8 +227,8 @@ final class SettingsTest extends TestCase {
 		Functions\when( 'wp_verify_nonce' )->justReturn( true );
 		Functions\when( 'current_user_can' )->justReturn( true );
 		$_POST = array(
-			'tokenwise_exclude_nonce' => 'good',
-			'tokenwise_exclude'       => '1',
+			'llmark_exclude_nonce' => 'good',
+			'llmark_exclude'       => '1',
 		);
 
 		$this->settings()->save_meta_box( 42 );
@@ -243,7 +243,7 @@ final class SettingsTest extends TestCase {
 		Functions\when( 'wp_verify_nonce' )->justReturn( true );
 		Functions\when( 'current_user_can' )->justReturn( true );
 		$_POST = array(
-			'tokenwise_exclude_nonce' => 'good',
+			'llmark_exclude_nonce' => 'good',
 		);
 
 		$this->settings()->save_meta_box( 42 );

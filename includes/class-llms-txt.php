@@ -6,12 +6,12 @@
  * per-post-type sections listing eligible published entries by their Markdown
  * URL. Honest framing — it's a low-cost hedge, not a ranking lever.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 use WP_Query;
@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Llms_Txt {
 
-	private const TRANSIENT_PREFIX = 'tokenwise_llms_';
+	private const TRANSIENT_PREFIX = 'llmark_llms_';
 	private const MAX_PER_TYPE     = 100;
 
 	/**
@@ -173,6 +173,6 @@ final class Llms_Txt {
 	 * The current cache generation (shared with the Markdown cache).
 	 */
 	private function generation(): int {
-		return (int) get_option( 'tokenwise_cache_generation', 1 );
+		return (int) get_option( 'llmark_cache_generation', 1 );
 	}
 }

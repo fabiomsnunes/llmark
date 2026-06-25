@@ -1,4 +1,4 @@
-=== Tokenwise – Markdown for AI Agents & LLMs ===
+=== LLMark – Markdown for AI Agents & LLMs ===
 Contributors: fabiomsnunes
 Tags: markdown, llms-txt, ai, woocommerce, llm
 Requires at least: 6.6
@@ -12,7 +12,7 @@ Converts your WordPress & WooCommerce content to clean Markdown on the fly for A
 
 == Description ==
 
-Tokenwise gives AI agents a clean Markdown version of your WordPress content, so assistants like ChatGPT, Claude and Perplexity (and crawlers like GPTBot and ClaudeBot) read what you mean instead of your cluttered HTML. Humans keep seeing your normal site, and there's nothing to set up.
+LLMark gives AI agents a clean Markdown version of your WordPress content, so assistants like ChatGPT, Claude and Perplexity (and crawlers like GPTBot and ClaudeBot) read what you mean instead of your cluttered HTML. Humans keep seeing your normal site, and there's nothing to set up.
 
 * **Automatic.** Install, activate, done. Markdown is generated on the fly when an agent asks; browsers always get your normal HTML.
 * **WooCommerce-aware.** Products come with the real price, stock, SKU and variations, read live from WooCommerce instead of scraped off the page.
@@ -24,7 +24,7 @@ Agents fetch the Markdown by adding `.md` to any URL, with `?output_format=md`, 
 
 == Screenshots ==
 
-1. The Settings → Tokenwise screen: enabled post types, ignore selectors and feature toggles.
+1. The Settings → LLMark screen: enabled post types, ignore selectors and feature toggles.
 2. A post served as Markdown with YAML frontmatter.
 
 == Frequently Asked Questions ==
@@ -35,7 +35,7 @@ No. Browsers receive your normal HTML. Markdown is only served when an agent exp
 
 = Will my noindex or private content be exposed to AI agents? =
 
-No. Tokenwise withholds Markdown for any content that is `noindex`, private, password-protected, or excluded per-post. The same gate also governs the discovery hints and the `llms.txt` listing.
+No. LLMark withholds Markdown for any content that is `noindex`, private, password-protected, or excluded per-post. The same gate also governs the discovery hints and the `llms.txt` listing.
 
 = Does it work with WooCommerce? =
 
@@ -47,25 +47,25 @@ Pretty permalinks must be enabled. Go to **Settings → Permalinks**, pick any s
 
 = Is this AEO / GEO / AI SEO? =
 
-It's the plumbing for it. Answer Engine Optimization (AEO) and Generative Engine Optimization (GEO) are about being legible to AI search and assistants. Tokenwise hands those crawlers a clean, token-light Markdown copy of your content, WooCommerce products included, so they ingest what you mean instead of wading through themed HTML.
+It's the plumbing for it. Answer Engine Optimization (AEO) and Generative Engine Optimization (GEO) are about being legible to AI search and assistants. LLMark hands those crawlers a clean, token-light Markdown copy of your content, WooCommerce products included, so they ingest what you mean instead of wading through themed HTML.
 
 = Do I have to configure anything? =
 
-No. Once active, eligible content is served as Markdown on the fly. Visit **Settings → Tokenwise** only to change which post types are exposed or tune the behaviour.
+No. Once active, eligible content is served as Markdown on the fly. Visit **Settings → LLMark** only to change which post types are exposed or tune the behaviour.
 
 = Can developers customise the output? =
 
-Yes. Tokenwise exposes filters to control eligibility and shape the Markdown and its frontmatter:
+Yes. LLMark exposes filters to control eligibility and shape the Markdown and its frontmatter:
 
-* `tokenwise_is_eligible` decides whether a given post is served as Markdown.
-* `tokenwise_frontmatter_data` (and `tokenwise_product_frontmatter_data` for WooCommerce) adds or changes YAML frontmatter fields.
-* `tokenwise_response_headers` adjusts the headers sent with Markdown responses.
+* `llmark_is_eligible` decides whether a given post is served as Markdown.
+* `llmark_frontmatter_data` (and `llmark_product_frontmatter_data` for WooCommerce) adds or changes YAML frontmatter fields.
+* `llmark_response_headers` adjusts the headers sent with Markdown responses.
 
 Which post types are exposed is set on the Settings screen, so the common case needs no code.
 
 = Does the plugin phone home? =
 
-No. Tokenwise sends no data to any external service.
+No. LLMark sends no data to any external service.
 
 == Changelog ==
 

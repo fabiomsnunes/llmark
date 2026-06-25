@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tokenwise\Vendor\League\HTMLToMarkdown\Converter;
+namespace LLMark\Vendor\League\HTMLToMarkdown\Converter;
 
-use Tokenwise\Vendor\League\HTMLToMarkdown\ElementInterface;
+use LLMark\Vendor\League\HTMLToMarkdown\ElementInterface;
 
 class ParagraphConverter implements ConverterInterface
 {

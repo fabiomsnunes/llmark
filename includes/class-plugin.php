@@ -2,12 +2,12 @@
 /**
  * Main plugin coordinator.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -180,11 +180,11 @@ final class Plugin {
 		}
 
 		/**
-		 * Fires after Tokenwise has booted its components.
+		 * Fires after LLMark has booted its components.
 		 *
 		 * @param Plugin $plugin The plugin instance.
 		 */
-		do_action( 'tokenwise_booted', $this );
+		do_action( 'llmark_booted', $this );
 	}
 
 	/**

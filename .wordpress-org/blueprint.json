@@ -1,8 +1,8 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
-		"title": "Tokenwise – Markdown for AI Agents & LLMs",
-		"description": "Try Tokenwise: serve clean Markdown to AI agents while humans keep HTML.",
+		"title": "LLMark – Markdown for AI Agents & LLMs",
+		"description": "Try LLMark: serve clean Markdown to AI agents while humans keep HTML.",
 		"author": "fabiomsnunes",
 		"categories": [ "AI", "Content" ]
 	},
@@ -25,7 +25,7 @@
 			"step": "installPlugin",
 			"pluginData": {
 				"resource": "url",
-				"url": "https://github-proxy.com/proxy/?repo=fabiomsnunes/tokenwise&branch=main"
+				"url": "https://github-proxy.com/proxy/?repo=fabiomsnunes/llmark&branch=main"
 			},
 			"options": {
 				"activate": true

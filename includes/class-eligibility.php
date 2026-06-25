@@ -10,12 +10,12 @@
  *  - Indexability (soft, toggleable): site-wide discourage-search plus the
  *    per-post `noindex` meta of the major SEO plugins.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Eligibility {
 
-	public const EXCLUDE_META_KEY = '_tokenwise_exclude';
+	public const EXCLUDE_META_KEY = '_llmark_exclude';
 
 	/**
 	 * Options reader.
@@ -64,7 +64,7 @@ final class Eligibility {
 		 * @param bool         $eligible Whether the post may be served as Markdown.
 		 * @param WP_Post|null $post     The resolved post object (null if unresolved).
 		 */
-		return (bool) apply_filters( 'tokenwise_is_eligible', $eligible, $post instanceof WP_Post ? $post : null );
+		return (bool) apply_filters( 'llmark_is_eligible', $eligible, $post instanceof WP_Post ? $post : null );
 	}
 
 	/**
@@ -117,7 +117,7 @@ final class Eligibility {
 		 * @param bool    $noindexed Whether the post is noindexed.
 		 * @param WP_Post $post      The post.
 		 */
-		return (bool) apply_filters( 'tokenwise_is_noindexed', $noindexed, $post );
+		return (bool) apply_filters( 'llmark_is_noindexed', $noindexed, $post );
 	}
 
 	/**

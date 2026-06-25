@@ -8,12 +8,12 @@
  * nested maps and sequences, and never trusts its input — the canonical `url`
  * is a load-bearing citation field, so it must always parse.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -2,23 +2,23 @@
 /**
  * Tests for the Markdown cache key derivation and invalidation.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Cache;
-use Tokenwise\Options;
+use LLMark\Cache;
+use LLMark\Options;
 use WP_Post;
 
 /**
- * @covers \Tokenwise\Cache
+ * @covers \LLMark\Cache
  */
 final class CacheTest extends TestCase {
 
@@ -50,7 +50,7 @@ final class CacheTest extends TestCase {
 				if ( Options::OPTION_KEY === $name ) {
 					return $this->option_row;
 				}
-				if ( 'tokenwise_cache_generation' === $name ) {
+				if ( 'llmark_cache_generation' === $name ) {
 					return $this->generation;
 				}
 				return $default_value;
@@ -108,7 +108,7 @@ final class CacheTest extends TestCase {
 
 	public function test_key_is_prefixed_hash(): void {
 		$key = $this->key_for( $this->post() );
-		$this->assertStringStartsWith( 'tokenwise_md_', $key );
+		$this->assertStringStartsWith( 'llmark_md_', $key );
 		$this->assertSame( 13 + 32, strlen( $key ) );
 	}
 
@@ -141,7 +141,7 @@ final class CacheTest extends TestCase {
 			}
 		);
 		$this->cache()->purge_all();
-		$this->assertSame( array( 'tokenwise_cache_generation', 2 ), $captured );
+		$this->assertSame( array( 'llmark_cache_generation', 2 ), $captured );
 	}
 
 	public function test_purge_post_deletes_its_key(): void {

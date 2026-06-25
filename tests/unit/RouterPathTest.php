@@ -2,31 +2,31 @@
 /**
  * Tests for the security-critical `.md` path validation.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
-use Tokenwise\Archive_Renderer;
-use Tokenwise\Cache;
-use Tokenwise\Converter;
-use Tokenwise\Eligibility;
-use Tokenwise\Frontmatter;
-use Tokenwise\Headers;
-use Tokenwise\Negotiator;
-use Tokenwise\Options;
-use Tokenwise\Renderer;
-use Tokenwise\Router;
-use Tokenwise\WooCommerce;
+use LLMark\Archive_Renderer;
+use LLMark\Cache;
+use LLMark\Converter;
+use LLMark\Eligibility;
+use LLMark\Frontmatter;
+use LLMark\Headers;
+use LLMark\Negotiator;
+use LLMark\Options;
+use LLMark\Renderer;
+use LLMark\Router;
+use LLMark\WooCommerce;
 
 /**
- * @covers \Tokenwise\Router
+ * @covers \LLMark\Router
  */
 final class RouterPathTest extends TestCase {
 

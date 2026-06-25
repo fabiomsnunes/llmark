@@ -1,5 +1,5 @@
 {
-	"name": "wplus/tokenwise",
+	"name": "wplus/llmark",
 	"description": "Serve clean, token-light Markdown to AI agents via .md URLs, Accept headers and llms.txt.",
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
@@ -26,9 +26,9 @@
 	"extra": {
 		"strauss": {
 			"target_directory": "vendor-prefixed",
-			"namespace_prefix": "Tokenwise\\Vendor\\",
-			"classmap_prefix": "Tokenwise_Vendor_",
-			"constant_prefix": "TOKENWISE_VENDOR_",
+			"namespace_prefix": "LLMark\\Vendor\\",
+			"classmap_prefix": "LLMark_Vendor_",
+			"constant_prefix": "LLMARK_VENDOR_",
 			"packages": [
 				"league/html-to-markdown"
 			],

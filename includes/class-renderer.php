@@ -7,12 +7,12 @@
  * absolute (agents have no base URL), assembles safe frontmatter, and prepends
  * the title as an H1.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 
@@ -227,7 +227,7 @@ final class Renderer {
 		 * @param array<string,mixed> $data Frontmatter fields.
 		 * @param WP_Post             $post Source post.
 		 */
-		return (array) apply_filters( 'tokenwise_frontmatter_data', $data, $post );
+		return (array) apply_filters( 'llmark_frontmatter_data', $data, $post );
 	}
 
 	/**
@@ -279,7 +279,7 @@ final class Renderer {
 		 * @param string  $value Description.
 		 * @param WP_Post $post  Source post.
 		 */
-		return (string) apply_filters( 'tokenwise_description', $value, $post );
+		return (string) apply_filters( 'llmark_description', $value, $post );
 	}
 
 	/**

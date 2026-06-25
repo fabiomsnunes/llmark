@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!-- Tokenwise plugin icon — split "human | machine" product page.
+  <!-- LLMark plugin icon — split "human | machine" product page.
        Left (indigo): rendered product page. Right (dark): structured Markdown data.
        Edit here, then re-render PNGs with build-assets.html. -->
   <defs>

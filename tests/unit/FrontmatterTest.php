@@ -5,19 +5,19 @@
  * Every case is round-tripped through a real YAML parser to prove the output
  * parses back to the input — string equality alone wouldn't catch invalid YAML.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
-use Tokenwise\Frontmatter;
+use LLMark\Frontmatter;
 
 /**
- * @covers \Tokenwise\Frontmatter
+ * @covers \LLMark\Frontmatter
  */
 final class FrontmatterTest extends TestCase {
 

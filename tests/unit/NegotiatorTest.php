@@ -2,18 +2,18 @@
 /**
  * Tests for the RFC 7231 Accept-header negotiator.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Negotiator;
+use LLMark\Negotiator;
 
 /**
- * @covers \Tokenwise\Negotiator
+ * @covers \LLMark\Negotiator
  */
 final class NegotiatorTest extends TestCase {
 

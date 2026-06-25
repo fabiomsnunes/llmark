@@ -2,25 +2,25 @@
 /**
  * Tests for the WooCommerce data-layer Markdown renderer.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Converter;
-use Tokenwise\Frontmatter;
-use Tokenwise\Options;
-use Tokenwise\WooCommerce;
+use LLMark\Converter;
+use LLMark\Frontmatter;
+use LLMark\Options;
+use LLMark\WooCommerce;
 use WP_Post;
 
 /**
- * @covers \Tokenwise\WooCommerce
+ * @covers \LLMark\WooCommerce
  */
 final class WooCommerceTest extends TestCase {
 

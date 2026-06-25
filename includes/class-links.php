@@ -5,12 +5,12 @@
  * Centralises how a resource's Markdown URL is derived so the suffix-vs-query
  * decision lives in one place.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 

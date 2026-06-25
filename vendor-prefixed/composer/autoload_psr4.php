@@ -6,5 +6,4 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'Tokenwise\\Vendor\\League\\HTMLToMarkdown\\' => array($vendorDir . '/league/html-to-markdown/src'),
 );

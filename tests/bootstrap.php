@@ -1,21 +1,21 @@
 <?php
 /**
- * PHPUnit bootstrap for Tokenwise unit tests (Brain Monkey, no database).
+ * PHPUnit bootstrap for LLMark unit tests (Brain Monkey, no database).
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests;
+namespace LLMark\Tests;
 
-defined( 'TOKENWISE_TESTS' ) || define( 'TOKENWISE_TESTS', true );
+defined( 'LLMARK_TESTS' ) || define( 'LLMARK_TESTS', true );
 
 // Minimal constants/guards the plugin expects at load time.
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WP core constant stub for tests.
 defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/' );
-defined( 'Tokenwise\\PLUGIN_DIR' ) || define( 'Tokenwise\\PLUGIN_DIR', dirname( __DIR__ ) . '/' );
-defined( 'Tokenwise\\PLUGIN_URL' ) || define( 'Tokenwise\\PLUGIN_URL', 'https://example.test/wp-content/plugins/tokenwise/' );
+defined( 'LLMark\\PLUGIN_DIR' ) || define( 'LLMark\\PLUGIN_DIR', dirname( __DIR__ ) . '/' );
+defined( 'LLMark\\PLUGIN_URL' ) || define( 'LLMark\\PLUGIN_URL', 'https://example.test/wp-content/plugins/llmark/' );
 
 // WordPress time constants used by the plugin (core constant stubs for tests).
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound

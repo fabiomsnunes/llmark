@@ -2,24 +2,24 @@
 /**
  * Renderer URL-absolutising tests.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
-use Tokenwise\Converter;
-use Tokenwise\Frontmatter;
-use Tokenwise\Options;
-use Tokenwise\Renderer;
+use LLMark\Converter;
+use LLMark\Frontmatter;
+use LLMark\Options;
+use LLMark\Renderer;
 
 /**
- * @covers \Tokenwise\Renderer
+ * @covers \LLMark\Renderer
  */
 final class RendererTest extends TestCase {
 

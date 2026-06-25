@@ -5,12 +5,12 @@
  * Mirrors Cloudflare's "Markdown for Agents" header shape: token counts,
  * `Vary: Accept`, and a canonical link back to the HTML.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 
@@ -67,7 +67,7 @@ final class Headers {
 		 * @param string       $signal Content-Signal value.
 		 * @param WP_Post|null $post   Source post.
 		 */
-		$signal = (string) apply_filters( 'tokenwise_content_signal', '', $post );
+		$signal = (string) apply_filters( 'llmark_content_signal', '', $post );
 		if ( '' !== $signal ) {
 			$headers['Content-Signal'] = $signal;
 		}
@@ -78,7 +78,7 @@ final class Headers {
 		 * @param array<string,string> $headers Header map.
 		 * @param WP_Post|null         $post    Source post.
 		 */
-		return apply_filters( 'tokenwise_response_headers', $headers, $post );
+		return apply_filters( 'llmark_response_headers', $headers, $post );
 	}
 
 	/**

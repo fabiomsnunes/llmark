@@ -2,16 +2,16 @@
 /**
  * Centralised access to the plugin's single options row.
  *
- * One option key (`tokenwise_settings`) holds the whole configuration array.
+ * One option key (`llmark_settings`) holds the whole configuration array.
  * The admin Settings screen writes it; every component reads it through here so
  * defaults and types live in exactly one place.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Options {
 
-	public const OPTION_KEY = 'tokenwise_settings';
+	public const OPTION_KEY = 'llmark_settings';
 
 	/**
 	 * Default configuration. Also the schema for sanitisation on save.

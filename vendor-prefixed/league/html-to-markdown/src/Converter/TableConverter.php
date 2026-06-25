@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Tokenwise\Vendor\League\HTMLToMarkdown\Converter;
+namespace LLMark\Vendor\League\HTMLToMarkdown\Converter;
 
-use Tokenwise\Vendor\League\HTMLToMarkdown\Coerce;
-use Tokenwise\Vendor\League\HTMLToMarkdown\Configuration;
-use Tokenwise\Vendor\League\HTMLToMarkdown\ConfigurationAwareInterface;
-use Tokenwise\Vendor\League\HTMLToMarkdown\ElementInterface;
-use Tokenwise\Vendor\League\HTMLToMarkdown\PreConverterInterface;
+use LLMark\Vendor\League\HTMLToMarkdown\Coerce;
+use LLMark\Vendor\League\HTMLToMarkdown\Configuration;
+use LLMark\Vendor\League\HTMLToMarkdown\ConfigurationAwareInterface;
+use LLMark\Vendor\League\HTMLToMarkdown\ElementInterface;
+use LLMark\Vendor\League\HTMLToMarkdown\PreConverterInterface;
 
 class TableConverter implements ConverterInterface, PreConverterInterface, ConfigurationAwareInterface
 {

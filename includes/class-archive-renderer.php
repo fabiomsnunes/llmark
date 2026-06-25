@@ -7,12 +7,12 @@
  * post (title, Markdown URL, excerpt), and carries pagination in frontmatter
  * plus a next-page link. Search, 404 and feed contexts are never rendered.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 use WP_Post_Type;
@@ -257,6 +257,6 @@ final class Archive_Renderer {
 		 * @param array<string,mixed> $data  Frontmatter fields.
 		 * @param WP_Query            $query Main query.
 		 */
-		return (array) apply_filters( 'tokenwise_archive_frontmatter_data', $data, $query );
+		return (array) apply_filters( 'llmark_archive_frontmatter_data', $data, $query );
 	}
 }

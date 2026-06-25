@@ -8,13 +8,13 @@ class ComposerAutoloaderInit21d01319f24980bb7c7b047622fc5219
 
     public static function loadClassLoader($class)
     {
-        if ('Tokenwise\Vendor\Composer\Autoload\ClassLoader' === $class) {
+        if ('LLMark\Vendor\Composer\Autoload\ClassLoader' === $class) {
             require __DIR__ . '/ClassLoader.php';
         }
     }
 
     /**
-     * @return \Tokenwise\Vendor\Composer\Autoload\ClassLoader
+     * @return \LLMark\Vendor\Composer\Autoload\ClassLoader
      */
     public static function getLoader()
     {
@@ -25,11 +25,11 @@ class ComposerAutoloaderInit21d01319f24980bb7c7b047622fc5219
         require __DIR__ . '/platform_check.php';
 
         spl_autoload_register(array('ComposerAutoloaderInit21d01319f24980bb7c7b047622fc5219', 'loadClassLoader'), true, true);
-        self::$loader = $loader = new \Tokenwise\Vendor\Composer\Autoload\ClassLoader(\dirname(__DIR__));
+        self::$loader = $loader = new \LLMark\Vendor\Composer\Autoload\ClassLoader(\dirname(__DIR__));
         spl_autoload_unregister(array('ComposerAutoloaderInit21d01319f24980bb7c7b047622fc5219', 'loadClassLoader'));
 
         require __DIR__ . '/autoload_static.php';
-        call_user_func(\Tokenwise\Vendor\Composer\Autoload\ComposerStaticInit21d01319f24980bb7c7b047622fc5219::getInitializer($loader));
+        call_user_func(\LLMark\Vendor\Composer\Autoload\ComposerStaticInit21d01319f24980bb7c7b047622fc5219::getInitializer($loader));
 
         $loader->setClassMapAuthoritative(true);
         $loader->register(true);

@@ -2,23 +2,23 @@
 /**
  * Tests for the eligibility gate across the visibility/indexability matrix.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Eligibility;
-use Tokenwise\Options;
+use LLMark\Eligibility;
+use LLMark\Options;
 use WP_Post;
 
 /**
- * @covers \Tokenwise\Eligibility
+ * @covers \LLMark\Eligibility
  */
 final class EligibilityTest extends TestCase {
 
@@ -175,7 +175,7 @@ final class EligibilityTest extends TestCase {
 	public function test_filter_can_force_ineligible(): void {
 		Functions\when( 'apply_filters' )->alias(
 			static function ( string $hook, $value ) {
-				return 'tokenwise_is_eligible' === $hook ? false : $value;
+				return 'llmark_is_eligible' === $hook ? false : $value;
 			}
 		);
 		$this->make_post( 'post' );

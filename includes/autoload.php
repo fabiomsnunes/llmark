@@ -1,30 +1,30 @@
 <?php
 /**
- * Autoloader for Tokenwise's own classes.
+ * Autoloader for LLMark's own classes.
  *
- * Plugin classes:  Tokenwise\Foo_Bar -> includes/class-foo-bar.php
+ * Plugin classes:  LLMark\Foo_Bar -> includes/class-foo-bar.php
  *
- * Bundled third-party libraries live under the `Tokenwise\Vendor\` namespace
+ * Bundled third-party libraries live under the `LLMark\Vendor\` namespace
  * and are autoloaded by Strauss's generated `vendor-prefixed/autoload.php`,
  * required below.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 
-$tokenwise_vendor_autoload = PLUGIN_DIR . 'vendor-prefixed/autoload.php';
-if ( is_readable( $tokenwise_vendor_autoload ) ) {
-	require_once $tokenwise_vendor_autoload;
+$llmark_vendor_autoload = PLUGIN_DIR . 'vendor-prefixed/autoload.php';
+if ( is_readable( $llmark_vendor_autoload ) ) {
+	require_once $llmark_vendor_autoload;
 }
 
 spl_autoload_register(
 	static function ( string $class_name ): void {
-		$plugin_prefix = 'Tokenwise\\';
+		$plugin_prefix = 'LLMark\\';
 		if ( ! str_starts_with( $class_name, $plugin_prefix ) ) {
 			return;
 		}

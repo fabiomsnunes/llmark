@@ -7,12 +7,12 @@
  * HEAD requests and non-HTML responses advertise it too). This is the same
  * `rel=alternate` family as RSS and hreflang, on the format axis.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 

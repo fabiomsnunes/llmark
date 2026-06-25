@@ -2,20 +2,20 @@
 /**
  * Tests for the Markdown URL helper.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise\Tests\Unit;
+namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
-use Tokenwise\Links;
+use LLMark\Links;
 
 /**
- * @covers \Tokenwise\Links
+ * @covers \LLMark\Links
  */
 final class LinksTest extends TestCase {
 

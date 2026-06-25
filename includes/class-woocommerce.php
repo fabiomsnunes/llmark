@@ -7,12 +7,12 @@
  * Builds structured frontmatter (price, stock, attributes, images) plus a prose
  * body, including a GFM variations table for variable products.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 
@@ -351,7 +351,7 @@ class WooCommerce {
 		 * @param WP_Post             $post    Source product post.
 		 * @param mixed               $product Product object.
 		 */
-		return (array) apply_filters( 'tokenwise_product_frontmatter_data', $data, $post, $product );
+		return (array) apply_filters( 'llmark_product_frontmatter_data', $data, $post, $product );
 	}
 
 	/**

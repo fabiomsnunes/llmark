@@ -8,12 +8,12 @@
  * {@see Settings::sanitize()} method is the testable core: it folds validated
  * input over {@see Options::defaults()} and never trusts a partial payload.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 
@@ -24,10 +24,10 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Settings {
 
-	private const PAGE_SLUG      = 'tokenwise';
-	private const SETTINGS_GROUP = 'tokenwise';
-	private const META_BOX_ID    = 'tokenwise_exclude';
-	private const META_BOX_NONCE = 'tokenwise_exclude_nonce';
+	private const PAGE_SLUG      = 'llmark';
+	private const SETTINGS_GROUP = 'llmark';
+	private const META_BOX_ID    = 'llmark_exclude';
+	private const META_BOX_NONCE = 'llmark_exclude_nonce';
 	private const MAX_SELECTORS  = 50;
 
 	/**
@@ -84,7 +84,7 @@ final class Settings {
 		$settings_link = sprintf(
 			'<a href="%s">%s</a>',
 			esc_url( admin_url( 'options-general.php?page=' . self::PAGE_SLUG ) ),
-			esc_html__( 'Settings', 'tokenwise' )
+			esc_html__( 'Settings', 'llmark' )
 		);
 		array_unshift( $links, $settings_link );
 
@@ -92,12 +92,12 @@ final class Settings {
 	}
 
 	/**
-	 * Add the "Tokenwise" screen under the Settings menu.
+	 * Add the "LLMark" screen under the Settings menu.
 	 */
 	public function add_settings_page(): void {
 		add_options_page(
-			esc_html__( 'Tokenwise Markdown', 'tokenwise' ),
-			esc_html__( 'Tokenwise', 'tokenwise' ),
+			esc_html__( 'LLMark Markdown', 'llmark' ),
+			esc_html__( 'LLMark', 'llmark' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render_page' )
@@ -118,34 +118,34 @@ final class Settings {
 		);
 
 		add_settings_section(
-			'tokenwise_main',
-			esc_html__( 'Markdown output', 'tokenwise' ),
+			'llmark_main',
+			esc_html__( 'Markdown output', 'llmark' ),
 			array( $this, 'render_section_intro' ),
 			self::PAGE_SLUG
 		);
 
 		add_settings_field(
 			'enabled_post_types',
-			esc_html__( 'Post types', 'tokenwise' ),
+			esc_html__( 'Post types', 'llmark' ),
 			array( $this, 'render_post_types_field' ),
 			self::PAGE_SLUG,
-			'tokenwise_main'
+			'llmark_main'
 		);
 
 		add_settings_field(
 			'ignore_selectors',
-			esc_html__( 'Ignore selectors', 'tokenwise' ),
+			esc_html__( 'Ignore selectors', 'llmark' ),
 			array( $this, 'render_ignore_selectors_field' ),
 			self::PAGE_SLUG,
-			'tokenwise_main'
+			'llmark_main'
 		);
 
 		add_settings_field(
 			'toggles',
-			esc_html__( 'Behaviour', 'tokenwise' ),
+			esc_html__( 'Behaviour', 'llmark' ),
 			array( $this, 'render_toggles_field' ),
 			self::PAGE_SLUG,
-			'tokenwise_main'
+			'llmark_main'
 		);
 	}
 
@@ -174,7 +174,7 @@ final class Settings {
 	 * Short description shown above the fields.
 	 */
 	public function render_section_intro(): void {
-		echo '<p>' . esc_html__( 'Control which content is served as Markdown to AI agents, and how.', 'tokenwise' ) . '</p>';
+		echo '<p>' . esc_html__( 'Control which content is served as Markdown to AI agents, and how.', 'llmark' ) . '</p>';
 	}
 
 	/**
@@ -185,9 +185,9 @@ final class Settings {
 		$types   = $this->public_post_types();
 		?>
 		<fieldset>
-			<legend class="screen-reader-text"><?php esc_html_e( 'Post types served as Markdown', 'tokenwise' ); ?></legend>
+			<legend class="screen-reader-text"><?php esc_html_e( 'Post types served as Markdown', 'llmark' ); ?></legend>
 			<?php foreach ( $types as $slug => $object ) : ?>
-				<?php $field_id = 'tokenwise_pt_' . $slug; ?>
+				<?php $field_id = 'llmark_pt_' . $slug; ?>
 				<label for="<?php echo esc_attr( $field_id ); ?>">
 					<input
 						type="checkbox"
@@ -209,17 +209,17 @@ final class Settings {
 	public function render_ignore_selectors_field(): void {
 		$selectors = $this->options->ignore_selectors();
 		?>
-		<label for="tokenwise_ignore_selectors" class="screen-reader-text">
-			<?php esc_html_e( 'Selectors stripped before conversion', 'tokenwise' ); ?>
+		<label for="llmark_ignore_selectors" class="screen-reader-text">
+			<?php esc_html_e( 'Selectors stripped before conversion', 'llmark' ); ?>
 		</label>
 		<textarea
-			id="tokenwise_ignore_selectors"
+			id="llmark_ignore_selectors"
 			name="<?php echo esc_attr( Options::OPTION_KEY ); ?>[ignore_selectors]"
 			rows="6"
 			cols="40"
 			class="large-text code"
 		><?php echo esc_textarea( implode( "\n", $selectors ) ); ?></textarea>
-		<p class="description"><?php esc_html_e( 'One element selector per line. Matched elements are removed before conversion.', 'tokenwise' ); ?></p>
+		<p class="description"><?php esc_html_e( 'One element selector per line. Matched elements are removed before conversion.', 'llmark' ); ?></p>
 		<?php
 	}
 
@@ -229,14 +229,14 @@ final class Settings {
 	public function render_toggles_field(): void {
 		?>
 		<fieldset>
-			<legend class="screen-reader-text"><?php esc_html_e( 'Markdown behaviour toggles', 'tokenwise' ); ?></legend>
+			<legend class="screen-reader-text"><?php esc_html_e( 'Markdown behaviour toggles', 'llmark' ); ?></legend>
 			<?php
 			foreach ( self::TOGGLES as $key ) :
-				$field_id    = 'tokenwise_toggle_' . $key;
+				$field_id    = 'llmark_toggle_' . $key;
 				$checked     = (bool) $this->options->get( $key, false );
 				$disabled    = 'woocommerce' === $key && ! $this->is_woocommerce_active();
 				$description = $disabled
-					? __( 'WooCommerce is not active. Activate it to render products from the WooCommerce data layer.', 'tokenwise' )
+					? __( 'WooCommerce is not active. Activate it to render products from the WooCommerce data layer.', 'llmark' )
 					: $this->toggle_description( $key );
 				?>
 				<label for="<?php echo esc_attr( $field_id ); ?>">
@@ -298,7 +298,7 @@ final class Settings {
 		foreach ( $this->options->enabled_post_types() as $post_type ) {
 			add_meta_box(
 				self::META_BOX_ID,
-				esc_html__( 'Markdown', 'tokenwise' ),
+				esc_html__( 'Markdown', 'llmark' ),
 				array( $this, 'render_meta_box' ),
 				$post_type,
 				'side'
@@ -315,15 +315,15 @@ final class Settings {
 		wp_nonce_field( self::META_BOX_ID, self::META_BOX_NONCE );
 		$excluded = '' !== (string) get_post_meta( $post->ID, Eligibility::EXCLUDE_META_KEY, true );
 		?>
-		<label for="tokenwise_exclude">
+		<label for="llmark_exclude">
 			<input
 				type="checkbox"
-				id="tokenwise_exclude"
-				name="tokenwise_exclude"
+				id="llmark_exclude"
+				name="llmark_exclude"
 				value="1"
 				<?php checked( $excluded ); ?>
 			/>
-			<?php esc_html_e( 'Exclude from Markdown', 'tokenwise' ); ?>
+			<?php esc_html_e( 'Exclude from Markdown', 'llmark' ); ?>
 		</label>
 		<?php
 	}
@@ -356,7 +356,7 @@ final class Settings {
 			return;
 		}
 
-		if ( isset( $_POST['tokenwise_exclude'] ) ) {
+		if ( isset( $_POST['llmark_exclude'] ) ) {
 			update_post_meta( $post_id, Eligibility::EXCLUDE_META_KEY, '1' );
 		} else {
 			delete_post_meta( $post_id, Eligibility::EXCLUDE_META_KEY );
@@ -428,13 +428,13 @@ final class Settings {
 	 */
 	private function toggle_label( string $key ): string {
 		$labels = array(
-			'respect_noindex'    => __( 'Respect noindex (withhold Markdown for noindexed content)', 'tokenwise' ),
-			'accept_negotiation' => __( 'Serve Markdown via Accept-header negotiation', 'tokenwise' ),
-			'llms_txt'           => __( 'Publish /llms.txt', 'tokenwise' ),
-			'frontmatter'        => __( 'Prepend YAML frontmatter', 'tokenwise' ),
-			'token_headers'      => __( 'Send token-count headers', 'tokenwise' ),
-			'archives'           => __( 'Serve archives as Markdown link lists', 'tokenwise' ),
-			'woocommerce'        => __( 'Use the WooCommerce product renderer', 'tokenwise' ),
+			'respect_noindex'    => __( 'Respect noindex (withhold Markdown for noindexed content)', 'llmark' ),
+			'accept_negotiation' => __( 'Serve Markdown via Accept-header negotiation', 'llmark' ),
+			'llms_txt'           => __( 'Publish /llms.txt', 'llmark' ),
+			'frontmatter'        => __( 'Prepend YAML frontmatter', 'llmark' ),
+			'token_headers'      => __( 'Send token-count headers', 'llmark' ),
+			'archives'           => __( 'Serve archives as Markdown link lists', 'llmark' ),
+			'woocommerce'        => __( 'Use the WooCommerce product renderer', 'llmark' ),
 		);
 
 		return $labels[ $key ] ?? $key;
@@ -447,7 +447,7 @@ final class Settings {
 	 */
 	private function toggle_description( string $key ): string {
 		$descriptions = array(
-			'respect_noindex' => __( 'Withholds Markdown from content marked noindex in Yoast SEO, Rank Math, SEOPress or All in One SEO, and when the site-wide "Discourage search engines" reading setting is on.', 'tokenwise' ),
+			'respect_noindex' => __( 'Withholds Markdown from content marked noindex in Yoast SEO, Rank Math, SEOPress or All in One SEO, and when the site-wide "Discourage search engines" reading setting is on.', 'llmark' ),
 		);
 
 		return $descriptions[ $key ] ?? '';
@@ -466,16 +466,16 @@ final class Settings {
 		}
 		?>
 		<p class="description">
-			<?php esc_html_e( 'Serves a virtual /llms.txt index of your Markdown content for AI assistants.', 'tokenwise' ); ?>
+			<?php esc_html_e( 'Serves a virtual /llms.txt index of your Markdown content for AI assistants.', 'llmark' ); ?>
 			<?php if ( $enabled ) : ?>
-				<a href="<?php echo esc_url( home_url( '/llms.txt' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View your llms.txt', 'tokenwise' ); ?></a>
+				<a href="<?php echo esc_url( home_url( '/llms.txt' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View your llms.txt', 'llmark' ); ?></a>
 			<?php endif; ?>
 		</p>
-		<details class="tokenwise-help">
-			<summary><?php esc_html_e( 'What is llms.txt?', 'tokenwise' ); ?></summary>
-			<p class="description"><?php esc_html_e( 'A Markdown file at the root of your site that helps AI assistants (ChatGPT, Claude, Gemini…) discover your key content.', 'tokenwise' ); ?></p>
-			<p class="description"><?php esc_html_e( 'It is generated on the fly, so there is no file to maintain. If you upload a real llms.txt to your site root, your web server serves that instead. Tokenwise takes precedence over other plugins that output a virtual llms.txt.', 'tokenwise' ); ?></p>
-			<p class="description"><em><?php esc_html_e( 'Not yet officially supported by the major AI platforms — publishing it now is a low-cost way to future-proof your site.', 'tokenwise' ); ?></em></p>
+		<details class="llmark-help">
+			<summary><?php esc_html_e( 'What is llms.txt?', 'llmark' ); ?></summary>
+			<p class="description"><?php esc_html_e( 'A Markdown file at the root of your site that helps AI assistants (ChatGPT, Claude, Gemini…) discover your key content.', 'llmark' ); ?></p>
+			<p class="description"><?php esc_html_e( 'It is generated on the fly, so there is no file to maintain. If you upload a real llms.txt to your site root, your web server serves that instead. LLMark takes precedence over other plugins that output a virtual llms.txt.', 'llmark' ); ?></p>
+			<p class="description"><em><?php esc_html_e( 'Not yet officially supported by the major AI platforms — publishing it now is a low-cost way to future-proof your site.', 'llmark' ); ?></em></p>
 		</details>
 		<?php
 	}

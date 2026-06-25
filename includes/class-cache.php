@@ -8,12 +8,12 @@
  * invalidate implicitly; explicit purge hooks make term/settings/Woo changes
  * deterministic too.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
 use WP_Post;
 
@@ -24,8 +24,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Cache {
 
-	private const PREFIX  = 'tokenwise_md_';
-	private const GEN_KEY = 'tokenwise_cache_generation';
+	private const PREFIX  = 'llmark_md_';
+	private const GEN_KEY = 'llmark_cache_generation';
 	private const TTL     = WEEK_IN_SECONDS;
 
 	/**

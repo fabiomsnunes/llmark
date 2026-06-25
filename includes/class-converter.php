@@ -11,15 +11,15 @@
  * Operates on already-rendered post *content* — never the themed page. URL
  * absolutisation and lazy-load resolution happen upstream in the renderer.
  *
- * @package Tokenwise
+ * @package LLMark
  */
 
 declare( strict_types=1 );
 
-namespace Tokenwise;
+namespace LLMark;
 
-use Tokenwise\Vendor\League\HTMLToMarkdown\Converter\TableConverter;
-use Tokenwise\Vendor\League\HTMLToMarkdown\HtmlConverter;
+use LLMark\Vendor\League\HTMLToMarkdown\Converter\TableConverter;
+use LLMark\Vendor\League\HTMLToMarkdown\HtmlConverter;
 
 defined( 'ABSPATH' ) || exit;
 

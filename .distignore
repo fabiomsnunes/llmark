@@ -4,6 +4,7 @@
 /.wordpress-org
 /.assets
 /.phpunit.cache
+/.playwright-mcp
 /docs
 /tests
 /node_modules

@@ -10,6 +10,9 @@ composer.lock
 /dist/
 *.zip
 
+# Playwright MCP session artifacts
+/.playwright-mcp/
+
 # Tooling caches
 .phpcs.cache
 .phpunit.result.cache
