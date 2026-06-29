@@ -24,7 +24,7 @@ Agents fetch the Markdown by adding `.md` to any URL, with `?output_format=md`, 
 
 == Screenshots ==
 
-1. The Settings → LLMark screen: enabled post types, ignore selectors and feature toggles.
+1. The LLMark settings screen (Settings > LLMark): enabled post types, ignore selectors and feature toggles.
 2. A post served as Markdown with YAML frontmatter.
 
 == Frequently Asked Questions ==
