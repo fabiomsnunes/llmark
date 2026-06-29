@@ -24,8 +24,8 @@
 		{
 			"step": "installPlugin",
 			"pluginData": {
-				"resource": "url",
-				"url": "https://github-proxy.com/proxy/?repo=fabiomsnunes/llmark&branch=main"
+				"resource": "wordpress.org/plugins",
+				"slug": "llmark"
 			},
 			"options": {
 				"activate": true
