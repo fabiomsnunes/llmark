@@ -126,19 +126,15 @@ class Converter {
 	}
 
 	/**
-	 * Collapse runaway blank lines, unescape ampersands and trim.
+	 * Tidy each line outside code, collapse runaway blank lines and trim.
 	 *
-	 * The library keeps `&amp;` escaped. A bare `&` is safe in Markdown unless
-	 * it reads as an entity, so only that case stays escaped.
+	 * The library keeps `&amp;` escaped. A bare `&` is safe in Markdown prose
+	 * unless it reads as an entity, so only that case stays escaped.
 	 *
 	 * @param string $markdown Raw converter output.
 	 */
 	private function normalise( string $markdown ): string {
-		$markdown = preg_replace( '/&amp;(?![a-z][a-z0-9]*;|#[0-9]+;|#x[0-9a-f]+;)/i', '&', $markdown ) ?? $markdown;
-		$markdown = str_replace( array( "\u{200B}", "\u{FEFF}" ), '', $markdown );
-		$markdown = $this->trim_line_ends( $markdown );
-		$markdown = preg_replace( '/(?<!\\\\)\[[ \t\x{00A0}]+/u', '[', $markdown ) ?? $markdown;
-		$markdown = preg_replace( '/[ \t\x{00A0}]+\]\(/u', '](', $markdown ) ?? $markdown;
+		$markdown = $this->tidy_lines( $markdown );
 		$markdown = preg_replace( "/\n{3,}/", "\n\n", $markdown ) ?? $markdown;
 		return trim( $markdown ) . "\n";
 	}
@@ -151,7 +147,7 @@ class Converter {
 	 *
 	 * @param string $markdown Markdown.
 	 */
-	private function trim_line_ends( string $markdown ): string {
+	private function tidy_lines( string $markdown ): string {
 		$in_fence     = false;
 		$in_list      = false;
 		$lines        = explode( "\n", $markdown );
@@ -165,7 +161,7 @@ class Converter {
 				continue;
 			}
 
-			$line = rtrim( $line, " \t\u{00A0}" );
+			$line = rtrim( $this->tidy_text( $line ), " \t\u{00A0}" );
 			if ( '' === $line ) {
 				$lines[ $index ] = '';
 				continue;
@@ -182,6 +178,31 @@ class Converter {
 			$lines[ $index ] = $line;
 		}
 		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Tidy the prose of one line, leaving inline code spans untouched:
+	 * unescape ampersands that cannot read as an entity, drop zero-width
+	 * spaces and the padding builders leave inside link text.
+	 *
+	 * @param string $line Markdown line outside fenced code.
+	 */
+	private function tidy_text( string $line ): string {
+		$parts = preg_split( '/(`+[^`]*`+)/', $line, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( false === $parts ) {
+			return $line;
+		}
+
+		foreach ( $parts as $index => $part ) {
+			if ( 1 === $index % 2 ) {
+				continue;
+			}
+			$part            = preg_replace( '/&amp;(?![a-z][a-z0-9]*;|#[0-9]+;|#x[0-9a-f]+;)/i', '&', $part ) ?? $part;
+			$part            = str_replace( array( "\u{200B}", "\u{FEFF}" ), '', $part );
+			$part            = preg_replace( '/(?<!\\\\)\[[ \t\x{00A0}]+/u', '[', $part ) ?? $part;
+			$parts[ $index ] = preg_replace( '/[ \t\x{00A0}]+\]\(/u', '](', $part ) ?? $part;
+		}
+		return implode( '', $parts );
 	}
 
 	/**

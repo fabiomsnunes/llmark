@@ -87,6 +87,16 @@ final class ConverterTest extends TestCase {
 		$this->assertStringContainsString( '    - Nested', $this->converter->convert( '<ul><li>Top<ul><li>Nested</li></ul></li></ul>' ) );
 	}
 
+	public function test_code_keeps_brackets_and_entities(): void {
+		$block = $this->converter->convert( '<pre><code>$vars[ self::KEY ] &amp;&amp; $f[ $i ]( $x );</code></pre>' );
+		$this->assertStringContainsString( '$vars[ self::KEY ]', $block );
+		$this->assertStringContainsString( '$f[ $i ]( $x )', $block );
+
+		$inline = $this->converter->convert( '<p>Use <code>$a[ 0 ]</code> &amp; more</p>' );
+		$this->assertStringContainsString( '`$a[ 0 ]`', $inline );
+		$this->assertStringContainsString( ' & more', $inline );
+	}
+
 	public function test_code_blocks_keep_their_whitespace(): void {
 		$this->assertStringContainsString( "a = 1;   \n", $this->converter->convert( "<pre><code>a = 1;   \nb = 2;</code></pre>" ) );
 	}
