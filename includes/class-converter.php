@@ -161,7 +161,7 @@ class Converter {
 				continue;
 			}
 
-			$line = rtrim( $this->tidy_text( $line ), " \t\u{00A0}" );
+			$line = (string) preg_replace( '/[ \t\x{00A0}]+$/u', '', $this->tidy_text( $line ) );
 			if ( '' === $line ) {
 				$lines[ $index ] = '';
 				continue;
@@ -171,7 +171,7 @@ class Converter {
 			if ( 1 === preg_match( $list_pattern, $line ) ) {
 				$in_list = true;
 			} elseif ( $indented && ! $in_list ) {
-				$line = ltrim( $line, " \t\u{00A0}" );
+				$line = (string) preg_replace( '/^[ \t\x{00A0}]+/u', '', $line );
 			} elseif ( ! $indented ) {
 				$in_list = false;
 			}

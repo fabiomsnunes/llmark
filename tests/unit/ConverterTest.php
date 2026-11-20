@@ -76,6 +76,13 @@ final class ConverterTest extends TestCase {
 		);
 	}
 
+	public function test_multibyte_characters_at_line_edges_survive(): void {
+		$this->assertSame(
+			"Et voilà\n\n¿Qué? «citation» Р\n",
+			$this->converter->convert( "<p>Et voilà </p><div>    ¿Qué? «citation» Р\u{00A0}</div>" )
+		);
+	}
+
 	public function test_stray_indentation_is_removed_outside_lists(): void {
 		$this->assertSame(
 			"Intro\n\nNot code\n",
