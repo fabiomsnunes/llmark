@@ -129,6 +129,11 @@ final class Archive_Renderer {
 	private function page_url( int $page ): string {
 		global $wp_rewrite;
 
+		if ( is_date() ) {
+			// Date archives have no queried object, so the canonical URL is the home URL.
+			return get_pagenum_link( $page );
+		}
+
 		$base = $this->canonical_url();
 		if ( ! $wp_rewrite instanceof \WP_Rewrite || ! $wp_rewrite->using_permalinks() ) {
 			return add_query_arg( 'paged', $page, $base );
