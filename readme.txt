@@ -82,6 +82,7 @@ No. LLMark sends no data to any external service.
 * Fix: ignore selectors now accept classes and IDs (`.cookie-banner`, `#promo`), not only tag names.
 * Fix: a static front page requested with `?output_format=md` returned the blog archive, and its discovery link pointed at a broken URL.
 * Fix: cookie banners and popups no longer end up in the Markdown.
+* Fix: once a visitor had entered the password of a protected post, its Markdown could be cached and served to everyone. Password-protected content is never served as Markdown.
 * Improvement: strikethrough text uses Markdown `~~strikethrough~~`.
 * Improvement: the cache clears itself when a page builder, a site template or the theme changes.
 

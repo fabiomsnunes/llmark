@@ -49,9 +49,10 @@ final class EligibilityTest extends TestCase {
 	 * Build a stub post and make get_post() resolve it.
 	 */
 	private function make_post( string $post_type = 'post', int $id = 7 ): WP_Post {
-		$post            = Mockery::mock( WP_Post::class );
-		$post->ID        = $id;
-		$post->post_type = $post_type;
+		$post                = Mockery::mock( WP_Post::class );
+		$post->ID            = $id;
+		$post->post_type     = $post_type;
+		$post->post_password = '';
 		Functions\when( 'get_post' )->justReturn( $post );
 		return $post;
 	}
@@ -78,6 +79,12 @@ final class EligibilityTest extends TestCase {
 	public function test_password_protected_is_ineligible(): void {
 		Functions\when( 'post_password_required' )->justReturn( true );
 		$this->make_post( 'page' );
+		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
+	}
+
+	public function test_password_protected_is_ineligible_after_the_password_was_entered(): void {
+		$post                = $this->make_post( 'page' );
+		$post->post_password = 'secret';
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
 	}
 

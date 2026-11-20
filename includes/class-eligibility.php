@@ -77,12 +77,15 @@ final class Eligibility {
 	}
 
 	/**
-	 * Hard visibility gate: publicly viewable and not password-protected.
+	 * Hard visibility gate: publicly viewable and without a password.
+	 *
+	 * The password itself is checked, not post_password_required(): a visitor
+	 * who entered it would otherwise get a render that is cached for everyone.
 	 *
 	 * @param WP_Post $post Post.
 	 */
 	private function is_visible( WP_Post $post ): bool {
-		return is_post_publicly_viewable( $post ) && ! post_password_required( $post );
+		return is_post_publicly_viewable( $post ) && '' === (string) $post->post_password && ! post_password_required( $post );
 	}
 
 	/**
