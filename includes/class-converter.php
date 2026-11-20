@@ -8,8 +8,10 @@
  * (its `CodeConverter` already reads `language-*` classes). Falls back to plain
  * stripped text if the library is ever unavailable or throws.
  *
- * Operates on already-rendered post *content* — never the themed page. URL
- * absolutisation and lazy-load resolution happen upstream in the renderer.
+ * Expects HTML already cleaned by the Content_Extractor (layout wrappers
+ * flattened, embeds turned into links). Tags without a Markdown equivalent are
+ * stripped to their text. URL absolutisation and lazy-load resolution happen
+ * upstream in the renderer.
  *
  * @package LLMark
  */
@@ -70,9 +72,11 @@ class Converter {
 		try {
 			// Build from the options array (not a pre-made Environment) so the
 			// library applies its own defaults — e.g. bold_style/italic_style —
-			// then register the table converter on its environment.
-			$converter = new HtmlConverter( $this->config() );
-			$converter->getEnvironment()->addConverter( new TableConverter() );
+			// then register the extra converters on its environment.
+			$converter   = new HtmlConverter( $this->config() );
+			$environment = $converter->getEnvironment();
+			$environment->addConverter( new TableConverter() );
+			$environment->addConverter( new Strikethrough_Converter() );
 			$markdown = $converter->convert( $html );
 		} catch ( \Throwable $e ) {
 			return $this->fallback( $html );
@@ -96,7 +100,7 @@ class Converter {
 	private function config(): array {
 		return array(
 			'header_style'            => 'atx',
-			'strip_tags'              => false,
+			'strip_tags'              => true,
 			'remove_nodes'            => implode( ' ', $this->nodes_to_remove() ),
 			'hard_break'              => true,
 			'use_autolinks'           => false,

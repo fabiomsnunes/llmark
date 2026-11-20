@@ -44,6 +44,24 @@ final class ConverterTest extends TestCase {
 		parent::tearDown();
 	}
 
+	public function test_bundled_library_is_loadable(): void {
+		$this->assertTrue( class_exists( \LLMark\Vendor\League\HTMLToMarkdown\HtmlConverter::class ) );
+	}
+
+	public function test_strikethrough_uses_gfm_tildes(): void {
+		$this->assertSame(
+			"Was ~~wrong~~ right.\n",
+			$this->converter->convert( '<p>Was <del>wrong</del> right.</p>' )
+		);
+	}
+
+	public function test_tags_without_markdown_equivalent_keep_their_text(): void {
+		$this->assertSame(
+			"H2O and Cmd+S\n",
+			$this->converter->convert( '<p>H<sub>2</sub>O and <kbd>Cmd</kbd>+<kbd>S</kbd></p>' )
+		);
+	}
+
 	public function test_headings_use_atx_style(): void {
 		$this->assertSame(
 			"# Title\n",
