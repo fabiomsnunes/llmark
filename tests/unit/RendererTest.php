@@ -13,6 +13,7 @@ use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
+use LLMark\Content_Extractor;
 use LLMark\Converter;
 use LLMark\Frontmatter;
 use LLMark\Options;
@@ -35,7 +36,7 @@ final class RendererTest extends TestCase {
 		);
 
 		$options        = new Options();
-		$this->renderer = new Renderer( $options, new Converter( $options ), new Frontmatter() );
+		$this->renderer = new Renderer( $options, new Converter( $options ), new Frontmatter(), new Content_Extractor( $options ) );
 
 		$this->absolutise = new ReflectionMethod( Renderer::class, 'absolutise' );
 		$this->absolutise->setAccessible( true );

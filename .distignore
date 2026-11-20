@@ -21,3 +21,4 @@ phpcs.xml.dist
 phpunit.xml.dist
 *.zip
 .DS_Store
+CLAUDE.md

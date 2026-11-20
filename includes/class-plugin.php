@@ -81,6 +81,13 @@ final class Plugin {
 	}
 
 	/**
+	 * Shared content extractor.
+	 */
+	public function content_extractor(): Content_Extractor {
+		return $this->services['content_extractor'] ??= new Content_Extractor( $this->options() );
+	}
+
+	/**
 	 * Shared YAML frontmatter emitter.
 	 */
 	public function frontmatter(): Frontmatter {
@@ -98,7 +105,7 @@ final class Plugin {
 	 * Shared singular renderer.
 	 */
 	public function renderer(): Renderer {
-		return $this->services['renderer'] ??= new Renderer( $this->options(), $this->converter(), $this->frontmatter() );
+		return $this->services['renderer'] ??= new Renderer( $this->options(), $this->converter(), $this->frontmatter(), $this->content_extractor() );
 	}
 
 	/**
@@ -133,7 +140,7 @@ final class Plugin {
 	 * Shared WooCommerce product renderer.
 	 */
 	public function woocommerce(): WooCommerce {
-		return $this->services['woocommerce'] ??= new WooCommerce( $this->options(), $this->converter(), $this->frontmatter() );
+		return $this->services['woocommerce'] ??= new WooCommerce( $this->options(), $this->converter(), $this->frontmatter(), $this->content_extractor() );
 	}
 
 	/**
@@ -148,7 +155,8 @@ final class Plugin {
 			$this->headers(),
 			$this->cache(),
 			$this->archive_renderer(),
-			$this->woocommerce()
+			$this->woocommerce(),
+			$this->content_extractor()
 		);
 	}
 

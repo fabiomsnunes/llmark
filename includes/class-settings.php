@@ -219,7 +219,7 @@ final class Settings {
 			cols="40"
 			class="large-text code"
 		><?php echo esc_textarea( implode( "\n", $selectors ) ); ?></textarea>
-		<p class="description"><?php esc_html_e( 'One element selector per line. Matched elements are removed before conversion.', 'llmark' ); ?></p>
+		<p class="description"><?php esc_html_e( 'One selector per line: a tag (aside), a class (.cookie-banner), an ID (#promo) or an attribute ([role=dialog]). Matching elements are removed before conversion.', 'llmark' ); ?></p>
 		<?php
 	}
 

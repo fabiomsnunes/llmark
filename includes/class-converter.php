@@ -8,8 +8,10 @@
  * (its `CodeConverter` already reads `language-*` classes). Falls back to plain
  * stripped text if the library is ever unavailable or throws.
  *
- * Operates on already-rendered post *content* — never the themed page. URL
- * absolutisation and lazy-load resolution happen upstream in the renderer.
+ * Expects HTML already cleaned by the Content_Extractor (layout wrappers
+ * flattened, embeds turned into links). Tags without a Markdown equivalent are
+ * stripped to their text. URL absolutisation and lazy-load resolution happen
+ * upstream in the renderer.
  *
  * @package LLMark
  */
@@ -70,9 +72,11 @@ class Converter {
 		try {
 			// Build from the options array (not a pre-made Environment) so the
 			// library applies its own defaults — e.g. bold_style/italic_style —
-			// then register the table converter on its environment.
-			$converter = new HtmlConverter( $this->config() );
-			$converter->getEnvironment()->addConverter( new TableConverter() );
+			// then register the extra converters on its environment.
+			$converter   = new HtmlConverter( $this->config() );
+			$environment = $converter->getEnvironment();
+			$environment->addConverter( new TableConverter() );
+			$environment->addConverter( new Strikethrough_Converter() );
 			$markdown = $converter->convert( $html );
 		} catch ( \Throwable $e ) {
 			return $this->fallback( $html );
@@ -96,7 +100,7 @@ class Converter {
 	private function config(): array {
 		return array(
 			'header_style'            => 'atx',
-			'strip_tags'              => false,
+			'strip_tags'              => true,
 			'remove_nodes'            => implode( ' ', $this->nodes_to_remove() ),
 			'hard_break'              => true,
 			'use_autolinks'           => false,
@@ -122,13 +126,83 @@ class Converter {
 	}
 
 	/**
-	 * Collapse runaway blank lines and trim.
+	 * Tidy each line outside code, collapse runaway blank lines and trim.
+	 *
+	 * The library keeps `&amp;` escaped. A bare `&` is safe in Markdown prose
+	 * unless it reads as an entity, so only that case stays escaped.
 	 *
 	 * @param string $markdown Raw converter output.
 	 */
 	private function normalise( string $markdown ): string {
+		$markdown = $this->tidy_lines( $markdown );
 		$markdown = preg_replace( "/\n{3,}/", "\n\n", $markdown ) ?? $markdown;
 		return trim( $markdown ) . "\n";
+	}
+
+	/**
+	 * Tidy whitespace outside fenced code. Builders such as Elementor leave
+	 * whitespace between tags, which becomes lines holding only spaces and
+	 * indented lines that Markdown would read as code. Indentation is kept
+	 * only where it continues a list.
+	 *
+	 * @param string $markdown Markdown.
+	 */
+	private function tidy_lines( string $markdown ): string {
+		$in_fence     = false;
+		$in_list      = false;
+		$lines        = explode( "\n", $markdown );
+		$list_pattern = '/^\s*(?:[-*+]|\d+[.)])\s/';
+		foreach ( $lines as $index => $line ) {
+			if ( str_starts_with( ltrim( $line ), '```' ) ) {
+				$in_fence = ! $in_fence;
+				continue;
+			}
+			if ( $in_fence ) {
+				continue;
+			}
+
+			$line = (string) preg_replace( '/[ \t\x{00A0}]+$/u', '', $this->tidy_text( $line ) );
+			if ( '' === $line ) {
+				$lines[ $index ] = '';
+				continue;
+			}
+
+			$indented = 1 === preg_match( '/^[ \t\x{00A0}]/u', $line );
+			if ( 1 === preg_match( $list_pattern, $line ) ) {
+				$in_list = true;
+			} elseif ( $indented && ! $in_list ) {
+				$line = (string) preg_replace( '/^[ \t\x{00A0}]+/u', '', $line );
+			} elseif ( ! $indented ) {
+				$in_list = false;
+			}
+			$lines[ $index ] = $line;
+		}
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Tidy the prose of one line, leaving inline code spans untouched:
+	 * unescape ampersands that cannot read as an entity, drop zero-width
+	 * spaces and the padding builders leave inside link text.
+	 *
+	 * @param string $line Markdown line outside fenced code.
+	 */
+	private function tidy_text( string $line ): string {
+		$parts = preg_split( '/(`+[^`]*`+)/', $line, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( false === $parts ) {
+			return $line;
+		}
+
+		foreach ( $parts as $index => $part ) {
+			if ( 1 === $index % 2 ) {
+				continue;
+			}
+			$part            = preg_replace( '/&amp;(?![a-z][a-z0-9]*;|#[0-9]+;|#x[0-9a-f]+;)/i', '&', $part ) ?? $part;
+			$part            = str_replace( array( "\u{200B}", "\u{FEFF}" ), '', $part );
+			$part            = preg_replace( '/(?<!\\\\)\[[ \t\x{00A0}]+/u', '[', $part ) ?? $part;
+			$parts[ $index ] = preg_replace( '/[ \t\x{00A0}]+\]\(/u', '](', $part ) ?? $part;
+		}
+		return implode( '', $parts );
 	}
 
 	/**

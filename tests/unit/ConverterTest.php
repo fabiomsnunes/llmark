@@ -44,6 +44,70 @@ final class ConverterTest extends TestCase {
 		parent::tearDown();
 	}
 
+	public function test_bundled_library_is_loadable(): void {
+		$this->assertTrue( class_exists( \LLMark\Vendor\League\HTMLToMarkdown\HtmlConverter::class ) );
+	}
+
+	public function test_strikethrough_uses_gfm_tildes(): void {
+		$this->assertSame(
+			"Was ~~wrong~~ right.\n",
+			$this->converter->convert( '<p>Was <del>wrong</del> right.</p>' )
+		);
+	}
+
+	public function test_tags_without_markdown_equivalent_keep_their_text(): void {
+		$this->assertSame(
+			"H2O and Cmd+S\n",
+			$this->converter->convert( '<p>H<sub>2</sub>O and <kbd>Cmd</kbd>+<kbd>S</kbd></p>' )
+		);
+	}
+
+	public function test_ampersands_are_unescaped_unless_they_read_as_entities(): void {
+		$this->assertSame(
+			"Tom & Jerry, &amp;copy; and &lt;b&gt;\n",
+			$this->converter->convert( '<p>Tom &amp; Jerry, &amp;copy; and &lt;b&gt;</p>' )
+		);
+	}
+
+	public function test_builder_whitespace_is_collapsed(): void {
+		$this->assertSame(
+			"Intro text\n\n[Read more](#pricing)\n",
+			$this->converter->convert( "<div> <p>Intro\u{00A0}text\u{200B}</p> </div>\n <div> \n </div><div><a href=\"#pricing\">   Read more  </a> </div>" )
+		);
+	}
+
+	public function test_multibyte_characters_at_line_edges_survive(): void {
+		$this->assertSame(
+			"Et voilà\n\n¿Qué? «citation» Р\n",
+			$this->converter->convert( "<p>Et voilà </p><div>    ¿Qué? «citation» Р\u{00A0}</div>" )
+		);
+	}
+
+	public function test_stray_indentation_is_removed_outside_lists(): void {
+		$this->assertSame(
+			"Intro\n\nNot code\n",
+			$this->converter->convert( '<p>Intro</p><div>      Not code</div>' )
+		);
+	}
+
+	public function test_nested_list_indentation_is_kept(): void {
+		$this->assertStringContainsString( '    - Nested', $this->converter->convert( '<ul><li>Top<ul><li>Nested</li></ul></li></ul>' ) );
+	}
+
+	public function test_code_keeps_brackets_and_entities(): void {
+		$block = $this->converter->convert( '<pre><code>$vars[ self::KEY ] &amp;&amp; $f[ $i ]( $x );</code></pre>' );
+		$this->assertStringContainsString( '$vars[ self::KEY ]', $block );
+		$this->assertStringContainsString( '$f[ $i ]( $x )', $block );
+
+		$inline = $this->converter->convert( '<p>Use <code>$a[ 0 ]</code> &amp; more</p>' );
+		$this->assertStringContainsString( '`$a[ 0 ]`', $inline );
+		$this->assertStringContainsString( ' & more', $inline );
+	}
+
+	public function test_code_blocks_keep_their_whitespace(): void {
+		$this->assertStringContainsString( "a = 1;   \n", $this->converter->convert( "<pre><code>a = 1;   \nb = 2;</code></pre>" ) );
+	}
+
 	public function test_headings_use_atx_style(): void {
 		$this->assertSame(
 			"# Title\n",

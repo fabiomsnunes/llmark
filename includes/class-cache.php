@@ -29,6 +29,19 @@ final class Cache {
 	private const TTL     = WEEK_IN_SECONDS;
 
 	/**
+	 * Post meta keys where page builders store a page's content. Exact keys,
+	 * not prefixes: builders also keep generated CSS in meta and rewrite it on
+	 * ordinary page views.
+	 */
+	private const BUILDER_CONTENT_META = array( '_bricks_page_content_2', '_bricks_editor_mode', '_elementor_data', '_elementor_edit_mode', '_fl_builder_data', '_fl_builder_enabled', 'ct_builder_json', 'ct_builder_shortcodes', '_ct_builder_json', '_ct_builder_shortcodes', '_breakdance_data' );
+
+	/**
+	 * Template post types (site editor and builders): one change can alter
+	 * many rendered pages.
+	 */
+	private const TEMPLATE_POST_TYPES = array( 'wp_template', 'wp_template_part', 'bricks_template', 'elementor_library', 'fl-builder-template', 'ct_template', 'et_template', 'breakdance_template' );
+
+	/**
 	 * Options reader (its hash is part of the cache key).
 	 *
 	 * @var Options
@@ -58,6 +71,13 @@ final class Cache {
 		add_action( 'edited_term', array( $this, 'purge_all' ) );
 		add_action( 'delete_term', array( $this, 'purge_all' ) );
 		add_action( 'update_option_' . Options::OPTION_KEY, array( $this, 'purge_all' ) );
+
+		// Page builders save content to post meta, often without touching the post.
+		add_action( 'added_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
+		add_action( 'updated_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
+		add_action( 'deleted_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
+		add_action( 'save_post', array( $this, 'purge_on_template' ), 10, 2 );
+		add_action( 'switch_theme', array( $this, 'purge_all' ) );
 
 		// WooCommerce product/variation changes.
 		add_action( 'woocommerce_update_product', array( $this, 'purge_post' ) );
@@ -98,6 +118,33 @@ final class Cache {
 	}
 
 	/**
+	 * Purge a post when a page builder changes its stored content.
+	 *
+	 * @param mixed  $meta_id   Meta ID(s), unused.
+	 * @param int    $object_id Post ID.
+	 * @param string $meta_key  Meta key.
+	 */
+	public function purge_on_builder_meta( $meta_id, $object_id, $meta_key ): void {
+		unset( $meta_id );
+		if ( in_array( $meta_key, self::BUILDER_CONTENT_META, true ) ) {
+			$this->purge_post( (int) $object_id );
+		}
+	}
+
+	/**
+	 * Purge everything when a site or page builder template is saved.
+	 *
+	 * @param int     $post_id Post ID, unused.
+	 * @param WP_Post $post    Saved post.
+	 */
+	public function purge_on_template( $post_id, $post ): void {
+		unset( $post_id );
+		if ( $post instanceof WP_Post && in_array( $post->post_type, self::TEMPLATE_POST_TYPES, true ) ) {
+			$this->purge_all();
+		}
+	}
+
+	/**
 	 * Purge on status transitions (e.g. publish → draft).
 	 *
 	 * @param string  $new_status New status.
@@ -127,6 +174,7 @@ final class Cache {
 		$parts = implode(
 			'|',
 			array(
+				VERSION,
 				get_current_blog_id(),
 				$post->ID,
 				$post->post_modified_gmt,

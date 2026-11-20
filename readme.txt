@@ -4,7 +4,7 @@ Tags: markdown, llms-txt, ai, woocommerce, llm
 Requires at least: 6.6
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,6 +15,7 @@ Converts your WordPress & WooCommerce content to clean Markdown on the fly for A
 LLMark gives AI agents a clean Markdown version of your WordPress content, so assistants like ChatGPT, Claude and Perplexity (and crawlers like GPTBot and ClaudeBot) read what you mean instead of your cluttered HTML. Humans keep seeing your normal site, and there's nothing to set up.
 
 * **Automatic.** Install, activate, done. Markdown is generated on the fly when an agent asks; browsers always get your normal HTML.
+* **Works with page builders.** Bricks, Elementor, Beaver Builder, Oxygen and the rest: LLMark converts the page your visitors actually see, not just the post content.
 * **WooCommerce-aware.** Products come with the real price, stock, SKU and variations, read live from WooCommerce instead of scraped off the page.
 * **Private stays private.** Nothing you've set to `noindex`, private or password-protected is ever exposed to agents.
 * **Easy to discover.** An optional `llms.txt` index and link hints point agents straight at your Markdown.
@@ -36,6 +37,10 @@ No. Browsers receive your normal HTML. Markdown is only served when an agent exp
 = Will my noindex or private content be exposed to AI agents? =
 
 No. LLMark withholds Markdown for any content that is `noindex`, private, password-protected, or excluded per-post. The same gate also governs the discovery hints and the `llms.txt` listing.
+
+= Does it work with Bricks, Elementor and other page builders? =
+
+Yes. LLMark renders the page the way a visitor sees it and converts its main content area, leaving out the header, footer, menus and comments. Use the ignore selectors on the settings screen to drop anything else, such as a cookie banner or a newsletter box.
 
 = Does it work with WooCommerce? =
 
@@ -68,6 +73,18 @@ Which post types are exposed is set on the Settings screen, so the common case n
 No. LLMark sends no data to any external service.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: Markdown was plain text without headings, links or tables, because the bundled converter was not loading.
+* Fix: pages built with Bricks, Oxygen and other page builders came out empty. LLMark now converts the rendered page, so any builder works.
+* Fix: headings after images, tables and layout blocks ran into the previous block.
+* Fix: YouTube and other embeds, audio and video become links instead of raw HTML.
+* Fix: ignore selectors now accept classes and IDs (`.cookie-banner`, `#promo`), not only tag names.
+* Fix: a static front page requested with `?output_format=md` returned the blog archive, and its discovery link pointed at a broken URL.
+* Fix: cookie banners and popups no longer end up in the Markdown.
+* Fix: once a visitor had entered the password of a protected post, its Markdown could be cached and served to everyone. Password-protected content is never served as Markdown.
+* Improvement: strikethrough text uses Markdown `~~strikethrough~~`.
+* Improvement: the cache clears itself when a page builder, a site template or the theme changes.
 
 = 1.0.0 =
 * Initial release.

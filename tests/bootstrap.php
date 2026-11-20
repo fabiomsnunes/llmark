@@ -15,6 +15,7 @@ defined( 'LLMARK_TESTS' ) || define( 'LLMARK_TESTS', true );
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WP core constant stub for tests.
 defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/' );
 defined( 'LLMark\\PLUGIN_DIR' ) || define( 'LLMark\\PLUGIN_DIR', dirname( __DIR__ ) . '/' );
+defined( 'LLMark\\VERSION' ) || define( 'LLMark\\VERSION', '0.0.0-test' );
 defined( 'LLMark\\PLUGIN_URL' ) || define( 'LLMark\\PLUGIN_URL', 'https://example.test/wp-content/plugins/llmark/' );
 
 // WordPress time constants used by the plugin (core constant stubs for tests).

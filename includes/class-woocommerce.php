@@ -47,16 +47,25 @@ class WooCommerce {
 	private Frontmatter $frontmatter;
 
 	/**
+	 * Content extractor (cleans description HTML before conversion).
+	 *
+	 * @var Content_Extractor
+	 */
+	private Content_Extractor $extractor;
+
+	/**
 	 * Construct the renderer with its collaborators.
 	 *
-	 * @param Options     $options     Plugin options.
-	 * @param Converter   $converter   Converter.
-	 * @param Frontmatter $frontmatter Frontmatter emitter.
+	 * @param Options           $options     Plugin options.
+	 * @param Converter         $converter   Converter.
+	 * @param Frontmatter       $frontmatter Frontmatter emitter.
+	 * @param Content_Extractor $extractor   Content extractor.
 	 */
-	public function __construct( Options $options, Converter $converter, Frontmatter $frontmatter ) {
+	public function __construct( Options $options, Converter $converter, Frontmatter $frontmatter, Content_Extractor $extractor ) {
 		$this->options     = $options;
 		$this->converter   = $converter;
 		$this->frontmatter = $frontmatter;
+		$this->extractor   = $extractor;
 	}
 
 	/**
@@ -191,7 +200,7 @@ class WooCommerce {
 			$body .= $this->blockquote( $short ) . "\n\n";
 		}
 
-		$long = $this->converter->convert( $description_html );
+		$long = $this->converter->convert( $this->extractor->clean( $description_html ) );
 		if ( '' !== trim( $long ) ) {
 			$body .= $long . "\n";
 		}
