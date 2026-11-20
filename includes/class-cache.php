@@ -29,14 +29,17 @@ final class Cache {
 	private const TTL     = WEEK_IN_SECONDS;
 
 	/**
-	 * Post meta prefixes where page builders store a page's content.
+	 * Post meta keys where page builders store a page's content. Exact keys,
+	 * not prefixes: builders also keep generated CSS in meta and rewrite it on
+	 * ordinary page views.
 	 */
-	private const BUILDER_META_PREFIXES = array( '_bricks_', '_elementor_', '_fl_builder_', 'ct_builder_', '_ct_builder_', '_et_pb_', '_breakdance_' );
+	private const BUILDER_CONTENT_META = array( '_bricks_page_content_2', '_bricks_editor_mode', '_elementor_data', '_elementor_edit_mode', '_fl_builder_data', '_fl_builder_enabled', 'ct_builder_json', 'ct_builder_shortcodes', '_ct_builder_json', '_ct_builder_shortcodes', '_breakdance_data' );
 
 	/**
-	 * Builder template post types: one change can alter many rendered pages.
+	 * Template post types (site editor and builders): one change can alter
+	 * many rendered pages.
 	 */
-	private const BUILDER_TEMPLATE_TYPES = array( 'bricks_template', 'elementor_library', 'fl-builder-template', 'ct_template', 'et_template', 'breakdance_template' );
+	private const TEMPLATE_POST_TYPES = array( 'wp_template', 'wp_template_part', 'bricks_template', 'elementor_library', 'fl-builder-template', 'ct_template', 'et_template', 'breakdance_template' );
 
 	/**
 	 * Options reader (its hash is part of the cache key).
@@ -73,7 +76,8 @@ final class Cache {
 		add_action( 'added_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
 		add_action( 'updated_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
 		add_action( 'deleted_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
-		add_action( 'save_post', array( $this, 'purge_on_builder_template' ), 10, 2 );
+		add_action( 'save_post', array( $this, 'purge_on_template' ), 10, 2 );
+		add_action( 'switch_theme', array( $this, 'purge_all' ) );
 
 		// WooCommerce product/variation changes.
 		add_action( 'woocommerce_update_product', array( $this, 'purge_post' ) );
@@ -122,26 +126,20 @@ final class Cache {
 	 */
 	public function purge_on_builder_meta( $meta_id, $object_id, $meta_key ): void {
 		unset( $meta_id );
-		if ( ! is_string( $meta_key ) ) {
-			return;
-		}
-		foreach ( self::BUILDER_META_PREFIXES as $prefix ) {
-			if ( str_starts_with( $meta_key, $prefix ) ) {
-				$this->purge_post( (int) $object_id );
-				return;
-			}
+		if ( in_array( $meta_key, self::BUILDER_CONTENT_META, true ) ) {
+			$this->purge_post( (int) $object_id );
 		}
 	}
 
 	/**
-	 * Purge everything when a page builder template is saved.
+	 * Purge everything when a site or page builder template is saved.
 	 *
 	 * @param int     $post_id Post ID, unused.
 	 * @param WP_Post $post    Saved post.
 	 */
-	public function purge_on_builder_template( $post_id, $post ): void {
+	public function purge_on_template( $post_id, $post ): void {
 		unset( $post_id );
-		if ( $post instanceof WP_Post && in_array( $post->post_type, self::BUILDER_TEMPLATE_TYPES, true ) ) {
+		if ( $post instanceof WP_Post && in_array( $post->post_type, self::TEMPLATE_POST_TYPES, true ) ) {
 			$this->purge_all();
 		}
 	}

@@ -106,6 +106,23 @@ final class CacheTest extends TestCase {
 		$this->assertSame( array( 'markdown' => 'cached' ), $this->cache()->get( $this->post() ) );
 	}
 
+	public function test_builder_content_meta_purges_the_post(): void {
+		Functions\when( 'get_post' )->justReturn( $this->post() );
+		$expected = $this->key_for( $this->post() );
+
+		$this->captured_key = null;
+		$this->cache()->purge_on_builder_meta( 1, 7, '_bricks_page_content_2' );
+		$this->assertSame( $expected, $this->captured_key );
+	}
+
+	public function test_builder_css_meta_does_not_purge(): void {
+		Functions\when( 'get_post' )->justReturn( $this->post() );
+
+		$this->captured_key = null;
+		$this->cache()->purge_on_builder_meta( 1, 7, '_elementor_css' );
+		$this->assertNull( $this->captured_key );
+	}
+
 	public function test_key_is_prefixed_hash(): void {
 		$key = $this->key_for( $this->post() );
 		$this->assertStringStartsWith( 'llmark_md_', $key );
