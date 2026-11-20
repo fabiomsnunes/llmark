@@ -61,6 +61,9 @@ final class Content_Extractor {
 		'.post-navigation',
 		'.wp-block-post-navigation-link',
 		'.skip-link',
+		'[role=dialog]',
+		'[aria-modal=true]',
+		'[data-nosnippet]',
 	);
 
 	/**
@@ -73,7 +76,7 @@ final class Content_Extractor {
 	 * the converter separates them with blank lines instead of gluing the next
 	 * heading to the previous block.
 	 */
-	private const BLOCK_CONTAINERS = array( 'figure', 'figcaption', 'section', 'article', 'main', 'details', 'summary', 'center', 'address', 'hgroup', 'fieldset', 'picture' );
+	private const BLOCK_CONTAINERS = array( 'figure', 'figcaption', 'section', 'article', 'main', 'details', 'summary', 'center', 'address', 'hgroup', 'fieldset' );
 
 	/**
 	 * Inline elements an image is often wrapped in (a link, a lazy-load span).

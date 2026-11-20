@@ -111,6 +111,18 @@ final class ContentExtractorTest extends TestCase {
 		$this->assertStringNotContainsString( 'Next post', $html );
 	}
 
+	public function test_dialogs_and_nosnippet_blocks_are_removed(): void {
+		$html = $this->extract(
+			$this->page( '<div><p>Landing copy</p></div><div role="dialog">Cookie banner</div><div aria-modal="true">Popup</div><div data-nosnippet="true">Hidden from snippets</div>' ),
+			'Title'
+		);
+
+		$this->assertStringContainsString( 'Landing copy', $html );
+		$this->assertStringNotContainsString( 'Cookie banner', $html );
+		$this->assertStringNotContainsString( 'Popup', $html );
+		$this->assertStringNotContainsString( 'Hidden from snippets', $html );
+	}
+
 	public function test_utf8_text_survives(): void {
 		$html = $this->extract( $this->page( '<main><p>Ação, coração e €</p></main>' ), 'Title' );
 
