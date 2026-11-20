@@ -21,7 +21,8 @@ final class Links {
 
 	/**
 	 * The Markdown URL for an HTML permalink: a `.md` suffix when pretty
-	 * permalinks are on, otherwise an `?output_format=md` query argument.
+	 * permalinks are on, otherwise (and for the site root, which has no path
+	 * to suffix) an `?output_format=md` query argument.
 	 *
 	 * @param string $permalink Canonical HTML URL.
 	 */
@@ -30,7 +31,8 @@ final class Links {
 			return '';
 		}
 
-		if ( get_option( 'permalink_structure' ) ) {
+		$path = (string) wp_parse_url( $permalink, PHP_URL_PATH );
+		if ( get_option( 'permalink_structure' ) && '' !== trim( $path, '/' ) ) {
 			$query    = '';
 			$fragment = '';
 

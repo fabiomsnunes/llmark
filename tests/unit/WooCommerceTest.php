@@ -28,6 +28,7 @@ final class WooCommerceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		Monkey\setUp();
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
 
 		Functions\when( 'get_the_title' )->justReturn( 'Cool Hoodie' );
 		Functions\when( 'get_permalink' )->justReturn( 'https://example.com/product/cool-hoodie/' );

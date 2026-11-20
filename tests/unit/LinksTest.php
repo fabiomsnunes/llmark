@@ -22,6 +22,7 @@ final class LinksTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		Monkey\setUp();
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
 		Functions\when( 'untrailingslashit' )->alias( static fn ( string $s ) => rtrim( $s, '/' ) );
 		Functions\when( 'add_query_arg' )->alias(
 			static function ( string $key, string $value, string $url ) {
@@ -48,6 +49,12 @@ final class LinksTest extends TestCase {
 			'https://example.test/hello-world.md',
 			Links::markdown_url( 'https://example.test/hello-world/' )
 		);
+	}
+
+	public function test_site_root_gets_query_arg_even_with_pretty_permalinks(): void {
+		$this->with_permalinks( true );
+		$this->assertSame( 'https://example.test/?output_format=md', Links::markdown_url( 'https://example.test/' ) );
+		$this->assertSame( 'https://example.test?output_format=md', Links::markdown_url( 'https://example.test' ) );
 	}
 
 	public function test_plain_permalink_gets_query_arg(): void {
