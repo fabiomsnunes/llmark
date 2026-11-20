@@ -45,6 +45,70 @@ final class RouterPathTest extends TestCase {
 		parent::tearDown();
 	}
 
+	private function router(): Router {
+		$options     = new Options();
+		$extractor   = new Content_Extractor( $options );
+		$eligibility = new Eligibility( $options );
+		$woocommerce = new WooCommerce( $options, new Converter( $options ), new Frontmatter(), $extractor );
+		return new Router(
+			$options,
+			$eligibility,
+			new Negotiator(),
+			new Renderer( $options, new Converter( $options ), new Frontmatter(), $extractor ),
+			new Headers( $options ),
+			new Cache( $options ),
+			new Archive_Renderer( $eligibility, $options, $woocommerce ),
+			$woocommerce,
+			$extractor
+		);
+	}
+
+	private function wp_post( int $id, string $type ): \WP_Post {
+		$post            = \Mockery::mock( \WP_Post::class );
+		$post->ID        = $id;
+		$post->post_type = $type;
+		return $post;
+	}
+
+	public function test_requests_without_md_path_are_untouched(): void {
+		$vars = array( 'pagename' => 'about' );
+		$this->assertSame( $vars, $this->router()->resolve_md_route( $vars ) );
+	}
+
+	public function test_md_path_to_a_page_loads_the_page_query(): void {
+		Functions\when( 'url_to_postid' )->justReturn( 12 );
+		Functions\when( 'get_post' )->justReturn( $this->wp_post( 12, 'page' ) );
+		$router = $this->router();
+
+		$this->assertSame( array( 'page_id' => 12 ), $router->resolve_md_route( array( 'llmark_md' => 'about' ) ) );
+		$this->assertFalse( $router->keep_md_url( 'https://example.test/about/' ) );
+	}
+
+	public function test_md_path_to_a_post_loads_its_post_type_query(): void {
+		Functions\when( 'url_to_postid' )->justReturn( 30 );
+		Functions\when( 'get_post' )->justReturn( $this->wp_post( 30, 'product' ) );
+
+		$this->assertSame(
+			array(
+				'p'         => 30,
+				'post_type' => 'product',
+			),
+			$this->router()->resolve_md_route( array( 'llmark_md' => 'product/hoodie' ) )
+		);
+	}
+
+	public function test_unresolvable_md_path_is_a_404_and_keeps_canonical_redirects(): void {
+		Functions\when( 'url_to_postid' )->justReturn( 0 );
+		$router = $this->router();
+
+		$this->assertSame( array( 'error' => '404' ), $router->resolve_md_route( array( 'llmark_md' => 'nothing-here' ) ) );
+		$this->assertSame( 'https://example.test/x/', $router->keep_md_url( 'https://example.test/x/' ) );
+	}
+
+	public function test_traversal_md_path_is_a_404(): void {
+		$this->assertSame( array( 'error' => '404' ), $this->router()->resolve_md_route( array( 'llmark_md' => '../wp-config' ) ) );
+	}
+
 	/**
 	 * Invoke Router::validate_path() regardless of visibility.
 	 *
@@ -55,7 +119,7 @@ final class RouterPathTest extends TestCase {
 		$options     = new Options();
 		$renderer    = new Renderer( $options, new Converter( $options ), new Frontmatter(), new Content_Extractor( $options ) );
 		$eligibility = new Eligibility( $options );
-		$woocommerce = new WooCommerce( $options, new Converter( $options ), new Frontmatter() );
+		$woocommerce = new WooCommerce( $options, new Converter( $options ), new Frontmatter(), new Content_Extractor( $options ) );
 		$router      = new Router(
 			$options,
 			$eligibility,

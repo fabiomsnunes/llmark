@@ -36,12 +36,18 @@ final class ContentExtractorTest extends TestCase {
 		parent::tearDown();
 	}
 
+	private function extract( string $page_html, string $title ): string {
+		$page = $this->extractor->parse_page( $page_html );
+		$this->assertNotNull( $page );
+		return $this->extractor->from_page( $page, $title );
+	}
+
 	private function page( string $body, string $head = '' ): string {
 		return '<!DOCTYPE html><html><head><meta charset="utf-8">' . $head . '</head><body>' . $body . '</body></html>';
 	}
 
 	public function test_main_region_is_used_without_header_and_footer(): void {
-		$html = $this->extractor->from_page(
+		$html = $this->extract(
 			$this->page( '<header>Site nav</header><main id="brx-content"><section><h2>Pricing</h2><p>Plans</p></section></main><footer>Copyright</footer>' ),
 			'Pricing page'
 		);
@@ -52,7 +58,7 @@ final class ContentExtractorTest extends TestCase {
 	}
 
 	public function test_single_content_wrapper_wins_over_the_region(): void {
-		$html = $this->extractor->from_page(
+		$html = $this->extract(
 			$this->page( '<main><div class="post-meta">By Ana</div><div class="entry-content"><p>Body text</p></div><div class="related">More posts</div></main>' ),
 			'Title'
 		);
@@ -62,7 +68,7 @@ final class ContentExtractorTest extends TestCase {
 	}
 
 	public function test_several_content_wrappers_keep_the_whole_region(): void {
-		$html = $this->extractor->from_page(
+		$html = $this->extract(
 			$this->page( '<main><div class="entry-content"><p>First</p></div><div class="entry-content"><p>Second</p></div></main>' ),
 			'Title'
 		);
@@ -72,31 +78,31 @@ final class ContentExtractorTest extends TestCase {
 	}
 
 	public function test_body_is_used_when_the_page_has_no_main(): void {
-		$html = $this->extractor->from_page( $this->page( '<nav>Menu</nav><div><p>Only text</p></div>' ), 'Title' );
+		$html = $this->extract( $this->page( '<nav>Menu</nav><div><p>Only text</p></div>' ), 'Title' );
 
 		$this->assertStringContainsString( 'Only text', $html );
 		$this->assertStringNotContainsString( 'Menu', $html );
 	}
 
 	public function test_repeated_title_heading_is_removed(): void {
-		$html = $this->extractor->from_page( $this->page( '<main><h1> My  Post </h1><p>Text</p></main>' ), 'My Post' );
+		$html = $this->extract( $this->page( '<main><h1> My  Post </h1><p>Text</p></main>' ), 'My Post' );
 
 		$this->assertStringNotContainsString( '<h1', $html );
 		$this->assertStringContainsString( 'Text', $html );
 	}
 
 	public function test_a_different_h1_is_kept(): void {
-		$html = $this->extractor->from_page( $this->page( '<main><h1>Welcome</h1><p>Text</p></main>' ), 'Home' );
+		$html = $this->extract( $this->page( '<main><h1>Welcome</h1><p>Text</p></main>' ), 'Home' );
 
 		$this->assertStringContainsString( '<h1>Welcome</h1>', $html );
 	}
 
 	public function test_page_without_text_returns_empty(): void {
-		$this->assertSame( '', $this->extractor->from_page( $this->page( '<main><div class="spacer"></div></main>' ), 'Title' ) );
+		$this->assertSame( '', $this->extract( $this->page( '<main><div class="spacer"></div></main>' ), 'Title' ) );
 	}
 
 	public function test_comments_and_post_navigation_are_removed(): void {
-		$html = $this->extractor->from_page(
+		$html = $this->extract(
 			$this->page( '<main><p>Article</p><div id="comments">Leave a reply</div><nav class="post-navigation">Next post</nav></main>' ),
 			'Title'
 		);
@@ -106,7 +112,7 @@ final class ContentExtractorTest extends TestCase {
 	}
 
 	public function test_utf8_text_survives(): void {
-		$html = $this->extractor->from_page( $this->page( '<main><p>Ação, coração e €</p></main>' ), 'Title' );
+		$html = $this->extract( $this->page( '<main><p>Ação, coração e €</p></main>' ), 'Title' );
 
 		$this->assertStringContainsString( 'Ação, coração e €', html_entity_decode( $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 	}
@@ -180,9 +186,9 @@ final class ContentExtractorTest extends TestCase {
 	}
 
 	public function test_robots_noindex_meta_is_detected(): void {
-		$this->assertTrue( $this->extractor->has_noindex( $this->page( '<p>x</p>', '<meta name="robots" content="follow, noindex">' ) ) );
-		$this->assertTrue( $this->extractor->has_noindex( $this->page( '<p>x</p>', '<meta name="googlebot" content="NOINDEX">' ) ) );
-		$this->assertFalse( $this->extractor->has_noindex( $this->page( '<p>x</p>', '<meta name="robots" content="index, follow">' ) ) );
-		$this->assertFalse( $this->extractor->has_noindex( $this->page( '<p>noindex in text</p>' ) ) );
+		$this->assertTrue( $this->extractor->has_noindex( $this->extractor->parse_page( $this->page( '<p>x</p>', '<meta name="robots" content="follow, noindex">' ) ) ) );
+		$this->assertTrue( $this->extractor->has_noindex( $this->extractor->parse_page( $this->page( '<p>x</p>', '<meta name="googlebot" content="NOINDEX">' ) ) ) );
+		$this->assertFalse( $this->extractor->has_noindex( $this->extractor->parse_page( $this->page( '<p>x</p>', '<meta name="robots" content="index, follow">' ) ) ) );
+		$this->assertFalse( $this->extractor->has_noindex( $this->extractor->parse_page( $this->page( '<p>noindex in text</p>' ) ) ) );
 	}
 }

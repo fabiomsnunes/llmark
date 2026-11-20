@@ -71,12 +71,13 @@ final class Renderer {
 	/**
 	 * Render a single post to a Markdown document plus token metadata.
 	 *
-	 * @param WP_Post $post      Post to render.
-	 * @param string  $page_html The rendered page, when it was captured.
+	 * @param WP_Post           $post      Post to render.
+	 * @param string            $page_html The rendered page, when it was captured.
+	 * @param \DOMDocument|null $page      That page parsed by the extractor.
 	 * @return array{markdown:string,markdown_tokens:int,original_tokens:int,word_count:int}
 	 */
-	public function render_singular( WP_Post $post, string $page_html = '' ): array {
-		$html = '' !== $page_html ? $this->extractor->from_page( $page_html, get_the_title( $post ) ) : '';
+	public function render_singular( WP_Post $post, string $page_html = '', ?\DOMDocument $page = null ): array {
+		$html = null !== $page ? $this->extractor->from_page( $page, get_the_title( $post ) ) : '';
 		if ( '' === $html ) {
 			$html = $this->extractor->clean( $this->rendered_content( $post ) );
 		}

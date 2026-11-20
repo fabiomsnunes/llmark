@@ -61,7 +61,6 @@ final class Content_Extractor {
 		'.post-navigation',
 		'.wp-block-post-navigation-link',
 		'.skip-link',
-		'.screen-reader-text',
 	);
 
 	/**
@@ -98,18 +97,23 @@ final class Content_Extractor {
 	}
 
 	/**
-	 * Extract the content region of a rendered page, cleaned for conversion.
+	 * Parse a rendered page once, for has_noindex() and from_page().
 	 *
 	 * @param string $page_html Full HTML document as the visitor receives it.
-	 * @param string $title     Post title, removed when the page repeats it as an H1.
+	 */
+	public function parse_page( string $page_html ): ?DOMDocument {
+		return $this->load( $page_html, false );
+	}
+
+	/**
+	 * Extract the content region of a parsed page, cleaned for conversion.
+	 * Mutates the document.
+	 *
+	 * @param DOMDocument $document Page from parse_page().
+	 * @param string      $title    Post title, removed when the page repeats it as an H1.
 	 * @return string Cleaned HTML fragment, or '' when the page holds no text.
 	 */
-	public function from_page( string $page_html, string $title ): string {
-		$document = $this->load( $page_html, false );
-		if ( null === $document ) {
-			return '';
-		}
-
+	public function from_page( DOMDocument $document, string $title ): string {
 		$xpath  = new DOMXPath( $document );
 		$region = $this->content_region( $xpath );
 		if ( null === $region ) {
@@ -150,16 +154,11 @@ final class Content_Extractor {
 	}
 
 	/**
-	 * Whether a rendered page asks robots not to index it.
+	 * Whether a parsed page asks robots not to index it.
 	 *
-	 * @param string $page_html Full HTML document.
+	 * @param DOMDocument $document Page from parse_page().
 	 */
-	public function has_noindex( string $page_html ): bool {
-		$document = $this->load( $page_html, false );
-		if ( null === $document ) {
-			return false;
-		}
-
+	public function has_noindex( DOMDocument $document ): bool {
 		$xpath = new DOMXPath( $document );
 		$metas = $xpath->query( '//meta[@name]' );
 		if ( false === $metas ) {

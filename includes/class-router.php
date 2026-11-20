@@ -364,8 +364,6 @@ final class Router {
 			'strict' => $strict,
 		);
 
-		// Render as an anonymous visitor: the result is cached for everyone.
-		wp_set_current_user( 0 );
 		add_filter( 'exit_on_http_head', '__return_false' );
 		add_filter( 'template_include', array( $this, 'capture_page' ), PHP_INT_MAX );
 	}
@@ -374,8 +372,8 @@ final class Router {
 	 * Render the page template into a buffer and serve its Markdown instead.
 	 *
 	 * Runs last on `template_include`, so every theme and builder has already
-	 * chosen the template. Returns a template for WordPress to load only when
-	 * the request ends up as HTML or a 404.
+	 * chosen the template. A logged-in visitor gets their own view, which is
+	 * never cached for others.
 	 *
 	 * @param string $template Template WordPress is about to load.
 	 * @return string
@@ -389,19 +387,24 @@ final class Router {
 			return $template;
 		}
 
-		$page = $this->render_template( $template );
+		$page_html = $this->render_template( $template );
+		$page      = $this->extractor->parse_page( $page_html );
 
-		if ( $this->options->respect_noindex() && $this->extractor->has_noindex( $page ) ) {
-			if ( $pending['strict'] ) {
-				$this->not_found();
-				$not_found_template = get_404_template();
-				return '' !== $not_found_template ? $not_found_template : $template;
+		if ( null !== $page && $this->options->respect_noindex() && $this->extractor->has_noindex( $page ) ) {
+			if ( ! $pending['strict'] ) {
+				$this->output( $page_html );
 			}
-			$this->output( $page );
+			// The page template already ran, so a second (404) template would
+			// print wp_head twice: answer with a bare 404 instead.
+			$this->not_found();
+			header( 'Content-Type: text/plain; charset=utf-8' );
+			$this->output( "Not Found\n" );
 		}
 
-		$rendered = $this->renderer->render_singular( $pending['post'], $page );
-		$this->cache->set( $pending['post'], $rendered );
+		$rendered = $this->renderer->render_singular( $pending['post'], $page_html, $page );
+		if ( ! is_user_logged_in() ) {
+			$this->cache->set( $pending['post'], $rendered );
+		}
 		$this->send_markdown( $pending['post'], $rendered );
 		return $template;
 	}
