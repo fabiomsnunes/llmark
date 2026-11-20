@@ -19,10 +19,13 @@ use LLMark\Links;
  */
 final class LinksTest extends TestCase {
 
+	private string $home = 'https://example.test';
+
 	protected function setUp(): void {
 		parent::setUp();
 		Monkey\setUp();
 		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		Functions\when( 'home_url' )->alias( fn ( string $path = '' ) => $this->home . $path );
 		Functions\when( 'untrailingslashit' )->alias( static fn ( string $s ) => rtrim( $s, '/' ) );
 		Functions\when( 'add_query_arg' )->alias(
 			static function ( string $key, string $value, string $url ) {
@@ -55,6 +58,13 @@ final class LinksTest extends TestCase {
 		$this->with_permalinks( true );
 		$this->assertSame( 'https://example.test/?output_format=md', Links::markdown_url( 'https://example.test/' ) );
 		$this->assertSame( 'https://example.test?output_format=md', Links::markdown_url( 'https://example.test' ) );
+	}
+
+	public function test_subdirectory_install_root_gets_query_arg(): void {
+		$this->home = 'https://example.test/wp';
+		$this->with_permalinks( true );
+		$this->assertSame( 'https://example.test/wp/?output_format=md', Links::markdown_url( 'https://example.test/wp/' ) );
+		$this->assertSame( 'https://example.test/wp/about.md', Links::markdown_url( 'https://example.test/wp/about/' ) );
 	}
 
 	public function test_plain_permalink_gets_query_arg(): void {

@@ -31,8 +31,9 @@ final class Links {
 			return '';
 		}
 
-		$path = (string) wp_parse_url( $permalink, PHP_URL_PATH );
-		if ( get_option( 'permalink_structure' ) && '' !== trim( $path, '/' ) ) {
+		$path      = trim( (string) wp_parse_url( $permalink, PHP_URL_PATH ), '/' );
+		$home_path = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+		if ( get_option( 'permalink_structure' ) && $path !== $home_path ) {
 			$query    = '';
 			$fragment = '';
 
