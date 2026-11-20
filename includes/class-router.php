@@ -408,7 +408,9 @@ final class Router {
 		$rendered = $this->cache->get( $post );
 		if ( null === $rendered && $this->is_woocommerce_product( $post ) ) {
 			$rendered = $this->woocommerce->render_product( $post );
-			$this->cache->set( $post, $rendered );
+			if ( ! is_user_logged_in() ) {
+				$this->cache->set( $post, $rendered );
+			}
 		}
 
 		if ( null !== $rendered ) {
