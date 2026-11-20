@@ -109,7 +109,7 @@ final class CacheTest extends TestCase {
 	public function test_key_is_prefixed_hash(): void {
 		$key = $this->key_for( $this->post() );
 		$this->assertStringStartsWith( 'llmark_md_', $key );
-		$this->assertSame( 13 + 32, strlen( $key ) );
+		$this->assertSame( strlen( 'llmark_md_' ) + 32, strlen( $key ) );
 	}
 
 	public function test_modified_time_changes_key(): void {
