@@ -126,11 +126,15 @@ class Converter {
 	}
 
 	/**
-	 * Collapse runaway blank lines and trim.
+	 * Collapse runaway blank lines, unescape ampersands and trim.
+	 *
+	 * The library keeps `&amp;` escaped. A bare `&` is safe in Markdown unless
+	 * it reads as an entity, so only that case stays escaped.
 	 *
 	 * @param string $markdown Raw converter output.
 	 */
 	private function normalise( string $markdown ): string {
+		$markdown = preg_replace( '/&amp;(?![a-z][a-z0-9]*;|#[0-9]+;|#x[0-9a-f]+;)/i', '&', $markdown ) ?? $markdown;
 		$markdown = preg_replace( "/\n{3,}/", "\n\n", $markdown ) ?? $markdown;
 		return trim( $markdown ) . "\n";
 	}

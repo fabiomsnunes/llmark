@@ -62,6 +62,13 @@ final class ConverterTest extends TestCase {
 		);
 	}
 
+	public function test_ampersands_are_unescaped_unless_they_read_as_entities(): void {
+		$this->assertSame(
+			"Tom & Jerry, &amp;copy; and &lt;b&gt;\n",
+			$this->converter->convert( '<p>Tom &amp; Jerry, &amp;copy; and &lt;b&gt;</p>' )
+		);
+	}
+
 	public function test_headings_use_atx_style(): void {
 		$this->assertSame(
 			"# Title\n",
