@@ -29,6 +29,16 @@ final class Cache {
 	private const TTL     = WEEK_IN_SECONDS;
 
 	/**
+	 * Post meta prefixes where page builders store a page's content.
+	 */
+	private const BUILDER_META_PREFIXES = array( '_bricks_', '_elementor_', '_fl_builder_', 'ct_builder_', '_ct_builder_', '_et_pb_', '_breakdance_' );
+
+	/**
+	 * Builder template post types: one change can alter many rendered pages.
+	 */
+	private const BUILDER_TEMPLATE_TYPES = array( 'bricks_template', 'elementor_library', 'fl-builder-template', 'ct_template', 'et_template', 'breakdance_template' );
+
+	/**
 	 * Options reader (its hash is part of the cache key).
 	 *
 	 * @var Options
@@ -58,6 +68,12 @@ final class Cache {
 		add_action( 'edited_term', array( $this, 'purge_all' ) );
 		add_action( 'delete_term', array( $this, 'purge_all' ) );
 		add_action( 'update_option_' . Options::OPTION_KEY, array( $this, 'purge_all' ) );
+
+		// Page builders save content to post meta, often without touching the post.
+		add_action( 'added_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
+		add_action( 'updated_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
+		add_action( 'deleted_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
+		add_action( 'save_post', array( $this, 'purge_on_builder_template' ), 10, 2 );
 
 		// WooCommerce product/variation changes.
 		add_action( 'woocommerce_update_product', array( $this, 'purge_post' ) );
@@ -94,6 +110,39 @@ final class Cache {
 		$post = get_post( (int) $post_id );
 		if ( $post instanceof WP_Post ) {
 			delete_transient( $this->key( $post ) );
+		}
+	}
+
+	/**
+	 * Purge a post when a page builder changes its stored content.
+	 *
+	 * @param mixed  $meta_id   Meta ID(s), unused.
+	 * @param int    $object_id Post ID.
+	 * @param string $meta_key  Meta key.
+	 */
+	public function purge_on_builder_meta( $meta_id, $object_id, $meta_key ): void {
+		unset( $meta_id );
+		if ( ! is_string( $meta_key ) ) {
+			return;
+		}
+		foreach ( self::BUILDER_META_PREFIXES as $prefix ) {
+			if ( str_starts_with( $meta_key, $prefix ) ) {
+				$this->purge_post( (int) $object_id );
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Purge everything when a page builder template is saved.
+	 *
+	 * @param int     $post_id Post ID, unused.
+	 * @param WP_Post $post    Saved post.
+	 */
+	public function purge_on_builder_template( $post_id, $post ): void {
+		unset( $post_id );
+		if ( $post instanceof WP_Post && in_array( $post->post_type, self::BUILDER_TEMPLATE_TYPES, true ) ) {
+			$this->purge_all();
 		}
 	}
 
