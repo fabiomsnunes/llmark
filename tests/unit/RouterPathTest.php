@@ -97,6 +97,19 @@ final class RouterPathTest extends TestCase {
 		);
 	}
 
+	public function test_paged_md_path_keeps_the_page_number(): void {
+		Functions\when( 'url_to_postid' )->justReturn( 124 );
+		Functions\when( 'get_post' )->justReturn( $this->wp_post( 124, 'page' ) );
+
+		$this->assertSame(
+			array(
+				'page_id' => 124,
+				'paged'   => 3,
+			),
+			$this->router()->resolve_md_route( array( 'llmark_md' => 'blog/page/3' ) )
+		);
+	}
+
 	public function test_unresolvable_md_path_is_a_404_and_keeps_canonical_redirects(): void {
 		Functions\when( 'url_to_postid' )->justReturn( 0 );
 		$router = $this->router();

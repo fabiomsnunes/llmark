@@ -195,7 +195,15 @@ final class Router {
 			return $query_vars;
 		}
 
-		$url     = $this->validate_path( (string) $query_vars[ self::QUERY_VAR_MD ] );
+		$path  = (string) $query_vars[ self::QUERY_VAR_MD ];
+		$paged = 0;
+		if ( 1 === preg_match( '#^(.+)/page/([0-9]+)/?$#', $path, $match ) ) {
+			// url_to_postid() does not resolve paginated paths.
+			$path  = $match[1];
+			$paged = (int) $match[2];
+		}
+
+		$url     = $this->validate_path( $path );
 		$post_id = null !== $url ? url_to_postid( $url ) : 0;
 		$post    = $post_id > 0 ? get_post( $post_id ) : null;
 		if ( ! $post instanceof WP_Post ) {
@@ -203,7 +211,11 @@ final class Router {
 		}
 
 		$this->is_md_route = true;
-		return $this->query_vars_for( $post );
+		$query             = $this->query_vars_for( $post );
+		if ( $paged > 1 ) {
+			$query['paged'] = $paged;
+		}
+		return $query;
 	}
 
 	/**

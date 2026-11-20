@@ -121,6 +121,22 @@ final class Archive_Renderer {
 	}
 
 	/**
+	 * HTML URL of a page of this archive, built from the canonical URL rather
+	 * than the request, so a `.md` request still links to a real page.
+	 *
+	 * @param int $page Page number.
+	 */
+	private function page_url( int $page ): string {
+		global $wp_rewrite;
+
+		$base = $this->canonical_url();
+		if ( ! $wp_rewrite instanceof \WP_Rewrite || ! $wp_rewrite->using_permalinks() ) {
+			return add_query_arg( 'paged', $page, $base );
+		}
+		return trailingslashit( $base ) . user_trailingslashit( $wp_rewrite->pagination_base . '/' . $page, 'paged' );
+	}
+
+	/**
 	 * The archive title.
 	 */
 	private function title(): string {
@@ -215,7 +231,7 @@ final class Archive_Renderer {
 		}
 
 		if ( $current_page < $total_pages ) {
-			$next    = add_query_arg( 'output_format', 'md', get_pagenum_link( $current_page + 1 ) );
+			$next    = add_query_arg( 'output_format', 'md', $this->page_url( $current_page + 1 ) );
 			$lines[] = '';
 			$lines[] = '[Next page](' . $next . ')';
 		}
