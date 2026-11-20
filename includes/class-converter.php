@@ -135,8 +135,53 @@ class Converter {
 	 */
 	private function normalise( string $markdown ): string {
 		$markdown = preg_replace( '/&amp;(?![a-z][a-z0-9]*;|#[0-9]+;|#x[0-9a-f]+;)/i', '&', $markdown ) ?? $markdown;
+		$markdown = str_replace( array( "\u{200B}", "\u{FEFF}" ), '', $markdown );
+		$markdown = $this->trim_line_ends( $markdown );
+		$markdown = preg_replace( '/(?<!\\\\)\[[ \t\x{00A0}]+/u', '[', $markdown ) ?? $markdown;
+		$markdown = preg_replace( '/[ \t\x{00A0}]+\]\(/u', '](', $markdown ) ?? $markdown;
 		$markdown = preg_replace( "/\n{3,}/", "\n\n", $markdown ) ?? $markdown;
 		return trim( $markdown ) . "\n";
+	}
+
+	/**
+	 * Tidy whitespace outside fenced code. Builders such as Elementor leave
+	 * whitespace between tags, which becomes lines holding only spaces and
+	 * indented lines that Markdown would read as code. Indentation is kept
+	 * only where it continues a list.
+	 *
+	 * @param string $markdown Markdown.
+	 */
+	private function trim_line_ends( string $markdown ): string {
+		$in_fence     = false;
+		$in_list      = false;
+		$lines        = explode( "\n", $markdown );
+		$list_pattern = '/^\s*(?:[-*+]|\d+[.)])\s/';
+		foreach ( $lines as $index => $line ) {
+			if ( str_starts_with( ltrim( $line ), '```' ) ) {
+				$in_fence = ! $in_fence;
+				continue;
+			}
+			if ( $in_fence ) {
+				continue;
+			}
+
+			$line = rtrim( $line, " \t\u{00A0}" );
+			if ( '' === $line ) {
+				$lines[ $index ] = '';
+				continue;
+			}
+
+			$indented = 1 === preg_match( '/^[ \t\x{00A0}]/u', $line );
+			if ( 1 === preg_match( $list_pattern, $line ) ) {
+				$in_list = true;
+			} elseif ( $indented && ! $in_list ) {
+				$line = ltrim( $line, " \t\u{00A0}" );
+			} elseif ( ! $indented ) {
+				$in_list = false;
+			}
+			$lines[ $index ] = $line;
+		}
+		return implode( "\n", $lines );
 	}
 
 	/**

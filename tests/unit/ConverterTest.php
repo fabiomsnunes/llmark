@@ -69,6 +69,28 @@ final class ConverterTest extends TestCase {
 		);
 	}
 
+	public function test_builder_whitespace_is_collapsed(): void {
+		$this->assertSame(
+			"Intro text\n\n[Read more](#pricing)\n",
+			$this->converter->convert( "<div> <p>Intro\u{00A0}text\u{200B}</p> </div>\n <div> \n </div><div><a href=\"#pricing\">   Read more  </a> </div>" )
+		);
+	}
+
+	public function test_stray_indentation_is_removed_outside_lists(): void {
+		$this->assertSame(
+			"Intro\n\nNot code\n",
+			$this->converter->convert( '<p>Intro</p><div>      Not code</div>' )
+		);
+	}
+
+	public function test_nested_list_indentation_is_kept(): void {
+		$this->assertStringContainsString( '    - Nested', $this->converter->convert( '<ul><li>Top<ul><li>Nested</li></ul></li></ul>' ) );
+	}
+
+	public function test_code_blocks_keep_their_whitespace(): void {
+		$this->assertStringContainsString( "a = 1;   \n", $this->converter->convert( "<pre><code>a = 1;   \nb = 2;</code></pre>" ) );
+	}
+
 	public function test_headings_use_atx_style(): void {
 		$this->assertSame(
 			"# Title\n",
