@@ -105,6 +105,31 @@ final class RouterPathTest extends TestCase {
 		$this->assertSame( 'https://example.test/x/', $router->keep_md_url( 'https://example.test/x/' ) );
 	}
 
+	public function test_output_format_on_the_home_url_loads_a_static_front_page(): void {
+		Functions\when( 'get_option' )->alias(
+			static fn ( string $name, $default_value = false ) => array(
+				'show_on_front' => 'page',
+				'page_on_front' => '2',
+			)[ $name ] ?? array()
+		);
+
+		$this->assertSame(
+			array(
+				'output_format' => 'md',
+				'page_id'       => 2,
+			),
+			$this->router()->resolve_md_route( array( 'output_format' => 'md' ) )
+		);
+	}
+
+	public function test_output_format_on_the_home_url_keeps_a_posts_front_page(): void {
+		Functions\when( 'get_option' )->alias(
+			static fn ( string $name, $default_value = false ) => 'show_on_front' === $name ? 'posts' : array()
+		);
+
+		$this->assertSame( array( 'output_format' => 'md' ), $this->router()->resolve_md_route( array( 'output_format' => 'md' ) ) );
+	}
+
 	public function test_traversal_md_path_is_a_404(): void {
 		$this->assertSame( array( 'error' => '404' ), $this->router()->resolve_md_route( array( 'llmark_md' => '../wp-config' ) ) );
 	}
