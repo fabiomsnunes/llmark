@@ -174,6 +174,7 @@ final class Cache {
 		$parts = implode(
 			'|',
 			array(
+				VERSION,
 				get_current_blog_id(),
 				$post->ID,
 				$post->post_modified_gmt,
