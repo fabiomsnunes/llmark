@@ -13,6 +13,7 @@ use Brain\Monkey;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
+use LLMark\Content_Extractor;
 use LLMark\Converter;
 use LLMark\Frontmatter;
 use LLMark\Options;
@@ -70,7 +71,7 @@ final class WooCommerceTest extends TestCase {
 	}
 
 	private function renderer(): WooCommerce {
-		return new WooCommerce( new Options(), new Converter( new Options() ), new Frontmatter() );
+		return new WooCommerce( new Options(), new Converter( new Options() ), new Frontmatter(), new Content_Extractor( new Options() ) );
 	}
 
 	private function post(): WP_Post {
@@ -162,6 +163,22 @@ final class WooCommerceTest extends TestCase {
 		$this->assertGreaterThan( 0, $result['markdown_tokens'] );
 		$this->assertGreaterThan( 0, $result['original_tokens'] );
 		$this->assertGreaterThan( 0, $result['word_count'] );
+	}
+
+	public function test_description_embeds_become_links(): void {
+		Functions\when( 'get_term' )->justReturn( null );
+		Functions\when( 'is_wp_error' )->justReturn( false );
+		Functions\when( 'wc_get_product' )->justReturn(
+			$this->simple_product(
+				array( 'get_description' => '<figure><iframe src="https://www.youtube.com/embed/xyz" title="Hoodie video"></iframe></figure><h2>Care</h2><p>Wash cold.</p>' )
+			)
+		);
+
+		$md = $this->renderer()->render_product( $this->post() )['markdown'];
+
+		$this->assertStringContainsString( '[Hoodie video](https://www.youtube.com/watch?v=xyz)', $md );
+		$this->assertStringContainsString( "\n## Care", $md );
+		$this->assertStringNotContainsString( '<iframe', $md );
 	}
 
 	public function test_simple_product_attributes(): void {
@@ -257,12 +274,12 @@ final class WooCommerceTest extends TestCase {
 	}
 
 	public function test_is_active_reflects_function_presence(): void {
-		$active   = new class( new Options(), new Converter( new Options() ), new Frontmatter() ) extends WooCommerce {
+		$active   = new class( new Options(), new Converter( new Options() ), new Frontmatter(), new Content_Extractor( new Options() ) ) extends WooCommerce {
 			protected function wc_available(): bool {
 				return true;
 			}
 		};
-		$inactive = new class( new Options(), new Converter( new Options() ), new Frontmatter() ) extends WooCommerce {
+		$inactive = new class( new Options(), new Converter( new Options() ), new Frontmatter(), new Content_Extractor( new Options() ) ) extends WooCommerce {
 			protected function wc_available(): bool {
 				return false;
 			}

@@ -140,7 +140,7 @@ final class Plugin {
 	 * Shared WooCommerce product renderer.
 	 */
 	public function woocommerce(): WooCommerce {
-		return $this->services['woocommerce'] ??= new WooCommerce( $this->options(), $this->converter(), $this->frontmatter() );
+		return $this->services['woocommerce'] ??= new WooCommerce( $this->options(), $this->converter(), $this->frontmatter(), $this->content_extractor() );
 	}
 
 	/**
