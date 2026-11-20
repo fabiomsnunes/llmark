@@ -2,10 +2,12 @@
 /**
  * Singular Markdown rendering.
  *
- * Converts a post's *content* — `the_content` with blocks and shortcodes
- * expanded — never the themed page. Resolves lazy-loaded images and makes URLs
- * absolute (agents have no base URL), assembles safe frontmatter, and prepends
- * the title as an H1.
+ * Converts the content region of the page the visitor gets, so page builders
+ * that keep their content outside `post_content` (Bricks, Oxygen...) convert
+ * too. Without a captured page, or when it holds no text, falls back to
+ * `the_content` with blocks and shortcodes expanded. Resolves lazy-loaded
+ * images and makes URLs absolute (agents have no base URL), assembles safe
+ * frontmatter, and prepends the title as an H1.
  *
  * @package LLMark
  */
@@ -45,26 +47,39 @@ final class Renderer {
 	private Frontmatter $frontmatter;
 
 	/**
+	 * Content extractor.
+	 *
+	 * @var Content_Extractor
+	 */
+	private Content_Extractor $extractor;
+
+	/**
 	 * Construct the renderer with its collaborators.
 	 *
-	 * @param Options     $options     Plugin options.
-	 * @param Converter   $converter   Converter.
-	 * @param Frontmatter $frontmatter Frontmatter emitter.
+	 * @param Options           $options     Plugin options.
+	 * @param Converter         $converter   Converter.
+	 * @param Frontmatter       $frontmatter Frontmatter emitter.
+	 * @param Content_Extractor $extractor   Content extractor.
 	 */
-	public function __construct( Options $options, Converter $converter, Frontmatter $frontmatter ) {
+	public function __construct( Options $options, Converter $converter, Frontmatter $frontmatter, Content_Extractor $extractor ) {
 		$this->options     = $options;
 		$this->converter   = $converter;
 		$this->frontmatter = $frontmatter;
+		$this->extractor   = $extractor;
 	}
 
 	/**
 	 * Render a single post to a Markdown document plus token metadata.
 	 *
-	 * @param WP_Post $post Post to render.
+	 * @param WP_Post $post      Post to render.
+	 * @param string  $page_html The rendered page, when it was captured.
 	 * @return array{markdown:string,markdown_tokens:int,original_tokens:int,word_count:int}
 	 */
-	public function render_singular( WP_Post $post ): array {
-		$html = $this->rendered_content( $post );
+	public function render_singular( WP_Post $post, string $page_html = '' ): array {
+		$html = '' !== $page_html ? $this->extractor->from_page( $page_html, get_the_title( $post ) ) : '';
+		if ( '' === $html ) {
+			$html = $this->extractor->clean( $this->rendered_content( $post ) );
+		}
 		$html = $this->prepare_html( $html );
 		$body = $this->converter->convert( $html );
 
@@ -74,7 +89,7 @@ final class Renderer {
 		return array(
 			'markdown'        => $document,
 			'markdown_tokens' => Headers::estimate_tokens( $document ),
-			'original_tokens' => Headers::estimate_tokens( $html ),
+			'original_tokens' => Headers::estimate_tokens( '' !== $page_html ? $page_html : $html ),
 			'word_count'      => $word_count,
 		);
 	}

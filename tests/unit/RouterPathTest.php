@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use LLMark\Archive_Renderer;
 use LLMark\Cache;
+use LLMark\Content_Extractor;
 use LLMark\Converter;
 use LLMark\Eligibility;
 use LLMark\Frontmatter;
@@ -52,7 +53,7 @@ final class RouterPathTest extends TestCase {
 	 */
 	private function validate( string $path ): ?string {
 		$options     = new Options();
-		$renderer    = new Renderer( $options, new Converter( $options ), new Frontmatter() );
+		$renderer    = new Renderer( $options, new Converter( $options ), new Frontmatter(), new Content_Extractor( $options ) );
 		$eligibility = new Eligibility( $options );
 		$woocommerce = new WooCommerce( $options, new Converter( $options ), new Frontmatter() );
 		$router      = new Router(
@@ -63,7 +64,8 @@ final class RouterPathTest extends TestCase {
 			new Headers( $options ),
 			new Cache( $options ),
 			new Archive_Renderer( $eligibility, $options, $woocommerce ),
-			$woocommerce
+			$woocommerce,
+			new Content_Extractor( $options )
 		);
 
 		$method = new ReflectionMethod( Router::class, 'validate_path' );

@@ -10,6 +10,11 @@
  * surface is strict (ineligible → 404); the other two fall back to normal HTML
  * when a post is ineligible, since the visitor asked for the page anyway.
  *
+ * A `.md` request is rewritten into the post's own query, so WordPress, the
+ * theme and any page builder render the page exactly as for a visitor. On a
+ * cache miss that page is captured at `template_include` and converted:
+ * builders that keep their content outside `post_content` only exist there.
+ *
  * @package LLMark
  */
 
@@ -86,16 +91,39 @@ final class Router {
 	private WooCommerce $woocommerce;
 
 	/**
+	 * Content extractor (reads the robots meta of captured pages).
+	 *
+	 * @var Content_Extractor
+	 */
+	private Content_Extractor $extractor;
+
+	/**
+	 * Whether this request came in through the `.md` suffix.
+	 *
+	 * @var bool
+	 */
+	private bool $is_md_route = false;
+
+	/**
+	 * Post whose rendered page is captured at `template_include`, with whether
+	 * ineligibility found there should 404.
+	 *
+	 * @var array{post:WP_Post,strict:bool}|null
+	 */
+	private ?array $pending_capture = null;
+
+	/**
 	 * Construct the router with its collaborators.
 	 *
-	 * @param Options          $options          Plugin options.
-	 * @param Eligibility      $eligibility      Eligibility gate.
-	 * @param Negotiator       $negotiator       Accept negotiator.
-	 * @param Renderer         $renderer         Renderer.
-	 * @param Headers          $headers          Response headers.
-	 * @param Cache            $cache            Markdown cache.
-	 * @param Archive_Renderer $archive_renderer Archive renderer.
-	 * @param WooCommerce      $woocommerce      WooCommerce product renderer.
+	 * @param Options           $options          Plugin options.
+	 * @param Eligibility       $eligibility      Eligibility gate.
+	 * @param Negotiator        $negotiator       Accept negotiator.
+	 * @param Renderer          $renderer         Renderer.
+	 * @param Headers           $headers          Response headers.
+	 * @param Cache             $cache            Markdown cache.
+	 * @param Archive_Renderer  $archive_renderer Archive renderer.
+	 * @param WooCommerce       $woocommerce      WooCommerce product renderer.
+	 * @param Content_Extractor $extractor       Content extractor.
 	 */
 	public function __construct(
 		Options $options,
@@ -105,7 +133,8 @@ final class Router {
 		Headers $headers,
 		Cache $cache,
 		Archive_Renderer $archive_renderer,
-		WooCommerce $woocommerce
+		WooCommerce $woocommerce,
+		Content_Extractor $extractor
 	) {
 		$this->options          = $options;
 		$this->eligibility      = $eligibility;
@@ -115,6 +144,7 @@ final class Router {
 		$this->cache            = $cache;
 		$this->archive_renderer = $archive_renderer;
 		$this->woocommerce      = $woocommerce;
+		$this->extractor        = $extractor;
 	}
 
 	/**
@@ -123,6 +153,8 @@ final class Router {
 	public function register(): void {
 		add_action( 'init', array( $this, 'add_rewrite_rules' ) );
 		add_filter( 'query_vars', array( $this, 'register_query_vars' ) );
+		add_filter( 'request', array( $this, 'resolve_md_route' ) );
+		add_filter( 'redirect_canonical', array( $this, 'keep_md_url' ) );
 		add_action( 'template_redirect', array( $this, 'maybe_serve_markdown' ), 1 );
 		add_filter( 'wp_headers', array( $this, 'advertise_vary' ) );
 	}
@@ -144,6 +176,40 @@ final class Router {
 		$vars[] = self::QUERY_VAR_MD;
 		$vars[] = self::QUERY_VAR_FORMAT;
 		return $vars;
+	}
+
+	/**
+	 * Rewrite a `.md` request into the query of the post it names, so the main
+	 * query, the template and any page builder behave as for the HTML page.
+	 * Unresolvable or unsafe paths become a plain 404.
+	 *
+	 * @param array<string,mixed> $query_vars Parsed query vars.
+	 * @return array<string,mixed>
+	 */
+	public function resolve_md_route( array $query_vars ): array {
+		if ( ! isset( $query_vars[ self::QUERY_VAR_MD ] ) || '' === (string) $query_vars[ self::QUERY_VAR_MD ] ) {
+			return $query_vars;
+		}
+
+		$url     = $this->validate_path( (string) $query_vars[ self::QUERY_VAR_MD ] );
+		$post_id = null !== $url ? url_to_postid( $url ) : 0;
+		$post    = $post_id > 0 ? get_post( $post_id ) : null;
+		if ( ! $post instanceof WP_Post ) {
+			return array( 'error' => '404' );
+		}
+
+		$this->is_md_route = true;
+		return $this->query_vars_for( $post );
+	}
+
+	/**
+	 * Keep `.md` URLs: canonical redirection would send them to the HTML page.
+	 *
+	 * @param string|false $redirect_url Proposed redirect.
+	 * @return string|false
+	 */
+	public function keep_md_url( $redirect_url ) {
+		return $this->is_md_route ? false : $redirect_url;
 	}
 
 	/**
@@ -175,9 +241,13 @@ final class Router {
 	 * Dispatch the request to a Markdown surface, if any applies.
 	 */
 	public function maybe_serve_markdown(): void {
-		$md_path = (string) get_query_var( self::QUERY_VAR_MD );
-		if ( '' !== $md_path ) {
-			$this->handle_md_route( $md_path );
+		if ( $this->is_md_route ) {
+			$post = get_queried_object();
+			if ( is_singular() && $post instanceof WP_Post ) {
+				$this->maybe_serve( $post, true );
+			} else {
+				$this->not_found();
+			}
 			return;
 		}
 
@@ -243,34 +313,29 @@ final class Router {
 	}
 
 	/**
-	 * Resolve a `.md` path to a post and serve it (strict: 404 if ineligible).
+	 * Query vars that load a post as the main query.
 	 *
-	 * @param string $path Captured path before `.md`.
+	 * @param WP_Post $post Post.
+	 * @return array<string,mixed>
 	 */
-	private function handle_md_route( string $path ): void {
-		$url = $this->validate_path( $path );
-		if ( null === $url ) {
-			$this->not_found();
-			return;
+	private function query_vars_for( WP_Post $post ): array {
+		if ( 'page' === $post->post_type ) {
+			return array( 'page_id' => $post->ID );
 		}
-
-		$post_id = url_to_postid( $url );
-		if ( $post_id <= 0 ) {
-			$this->not_found();
-			return;
+		if ( 'attachment' === $post->post_type ) {
+			return array( 'attachment_id' => $post->ID );
 		}
-
-		$post = get_post( $post_id );
-		if ( ! $post instanceof WP_Post ) {
-			$this->not_found();
-			return;
-		}
-
-		$this->maybe_serve( $post, true );
+		return array(
+			'p'         => $post->ID,
+			'post_type' => $post->post_type,
+		);
 	}
 
 	/**
 	 * Serve Markdown when eligible; otherwise 404 (strict) or fall through.
+	 *
+	 * A cached render or a WooCommerce product is served at once. Anything else
+	 * waits for the page to render and is converted from it.
 	 *
 	 * @param WP_Post $post   Candidate post.
 	 * @param bool    $strict Whether ineligibility should 404 (vs. serve HTML).
@@ -284,11 +349,88 @@ final class Router {
 		}
 
 		$rendered = $this->cache->get( $post );
-		if ( null === $rendered ) {
-			$rendered = $this->render_post( $post );
+		if ( null === $rendered && $this->is_woocommerce_product( $post ) ) {
+			$rendered = $this->woocommerce->render_product( $post );
 			$this->cache->set( $post, $rendered );
 		}
 
+		if ( null !== $rendered ) {
+			$this->send_markdown( $post, $rendered );
+			return;
+		}
+
+		$this->pending_capture = array(
+			'post'   => $post,
+			'strict' => $strict,
+		);
+
+		// Render as an anonymous visitor: the result is cached for everyone.
+		wp_set_current_user( 0 );
+		add_filter( 'exit_on_http_head', '__return_false' );
+		add_filter( 'template_include', array( $this, 'capture_page' ), PHP_INT_MAX );
+	}
+
+	/**
+	 * Render the page template into a buffer and serve its Markdown instead.
+	 *
+	 * Runs last on `template_include`, so every theme and builder has already
+	 * chosen the template. Returns a template for WordPress to load only when
+	 * the request ends up as HTML or a 404.
+	 *
+	 * @param string $template Template WordPress is about to load.
+	 * @return string
+	 */
+	public function capture_page( $template ) {
+		remove_filter( 'template_include', array( $this, 'capture_page' ), PHP_INT_MAX );
+
+		$pending               = $this->pending_capture;
+		$this->pending_capture = null;
+		if ( null === $pending || ! is_string( $template ) || '' === $template || ! is_readable( $template ) ) {
+			return $template;
+		}
+
+		$page = $this->render_template( $template );
+
+		if ( $this->options->respect_noindex() && $this->extractor->has_noindex( $page ) ) {
+			if ( $pending['strict'] ) {
+				$this->not_found();
+				$not_found_template = get_404_template();
+				return '' !== $not_found_template ? $not_found_template : $template;
+			}
+			$this->output( $page );
+		}
+
+		$rendered = $this->renderer->render_singular( $pending['post'], $page );
+		$this->cache->set( $pending['post'], $rendered );
+		$this->send_markdown( $pending['post'], $rendered );
+		return $template;
+	}
+
+	/**
+	 * Load a template the way `load_template()` does and return its output.
+	 *
+	 * @param string $template Template path.
+	 */
+	private function render_template( string $template ): string {
+		// Templates rely on these globals being in scope, as in load_template().
+		global $posts, $post, $wp_did_header, $wp_query, $wp_rewrite, $wpdb, $wp_version, $wp, $id, $comment, $user_ID;
+
+		ob_start();
+		try {
+			include $template;
+		} finally {
+			$page = (string) ob_get_clean();
+		}
+		return $page;
+	}
+
+	/**
+	 * Send the Markdown headers and body for a post, then stop.
+	 *
+	 * @param WP_Post             $post     Post.
+	 * @param array<string,mixed> $rendered Renderer result.
+	 */
+	private function send_markdown( WP_Post $post, array $rendered ): void {
 		$headers = $this->headers->for_markdown( (string) get_permalink( $post ), $rendered, $post );
 
 		$this->headers->send( $headers );
@@ -297,17 +439,12 @@ final class Router {
 	}
 
 	/**
-	 * Render a post, delegating to the WooCommerce data-layer renderer for
-	 * products and to the general renderer otherwise.
+	 * Whether a post is rendered from the WooCommerce data layer.
 	 *
 	 * @param WP_Post $post Post.
-	 * @return array{markdown:string,markdown_tokens:int,original_tokens:int,word_count:int}
 	 */
-	private function render_post( WP_Post $post ): array {
-		if ( 'product' === $post->post_type && $this->options->woocommerce_enabled() && $this->woocommerce->is_active() ) {
-			return $this->woocommerce->render_product( $post );
-		}
-		return $this->renderer->render_singular( $post );
+	private function is_woocommerce_product( WP_Post $post ): bool {
+		return 'product' === $post->post_type && $this->options->woocommerce_enabled() && $this->woocommerce->is_active();
 	}
 
 	/**
@@ -352,15 +489,15 @@ final class Router {
 	}
 
 	/**
-	 * Output the Markdown body and stop.
+	 * Output a response body and stop.
 	 *
-	 * The response Content-Type is text/markdown, not HTML; HTML-escaping the
-	 * body would corrupt it, so it is emitted verbatim after the safe renderer.
+	 * The body is either Markdown (Content-Type text/markdown) or a page the
+	 * theme already rendered and escaped; escaping it again would corrupt it.
 	 *
-	 * @param string $markdown Markdown document.
+	 * @param string $body Response body.
 	 */
-	private function output( string $markdown ): void {
-		echo $markdown; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text/markdown body, not HTML.
+	private function output( string $body ): void {
+		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markdown body or an already-rendered page.
 		exit;
 	}
 }
