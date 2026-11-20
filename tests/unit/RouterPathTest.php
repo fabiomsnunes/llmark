@@ -97,6 +97,21 @@ final class RouterPathTest extends TestCase {
 		);
 	}
 
+	public function test_posts_page_resolves_when_url_to_postid_does_not(): void {
+		Functions\when( 'url_to_postid' )->justReturn( 0 );
+		Functions\when( 'untrailingslashit' )->alias( static fn ( string $s ) => rtrim( $s, '/' ) );
+		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/blog/' );
+		Functions\when( 'get_option' )->alias(
+			static fn ( string $name, $default_value = false ) => array(
+				'show_on_front'  => 'page',
+				'page_for_posts' => '124',
+			)[ $name ] ?? array()
+		);
+		Functions\when( 'get_post' )->justReturn( $this->wp_post( 124, 'page' ) );
+
+		$this->assertSame( array( 'page_id' => 124 ), $this->router()->resolve_md_route( array( 'llmark_md' => 'blog' ) ) );
+	}
+
 	public function test_paged_md_path_keeps_the_page_number(): void {
 		Functions\when( 'url_to_postid' )->justReturn( 124 );
 		Functions\when( 'get_post' )->justReturn( $this->wp_post( 124, 'page' ) );

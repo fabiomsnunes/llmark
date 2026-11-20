@@ -205,7 +205,10 @@ final class Router {
 
 		$url     = $this->validate_path( $path );
 		$post_id = null !== $url ? url_to_postid( $url ) : 0;
-		$post    = $post_id > 0 ? get_post( $post_id ) : null;
+		if ( $post_id <= 0 && null !== $url ) {
+			$post_id = $this->posts_page_for( $url );
+		}
+		$post = $post_id > 0 ? get_post( $post_id ) : null;
 		if ( ! $post instanceof WP_Post ) {
 			return array( 'error' => '404' );
 		}
@@ -216,6 +219,21 @@ final class Router {
 			$query['paged'] = $paged;
 		}
 		return $query;
+	}
+
+	/**
+	 * The posts page ID when a URL is its permalink. url_to_postid() only
+	 * returns singular matches, and some WordPress versions treat the posts
+	 * page as the blog index instead.
+	 *
+	 * @param string $url Absolute URL without the `.md` suffix.
+	 */
+	private function posts_page_for( string $url ): int {
+		$posts_page_id = (int) get_option( 'page_for_posts' );
+		if ( 'page' !== get_option( 'show_on_front' ) || $posts_page_id <= 0 ) {
+			return 0;
+		}
+		return untrailingslashit( (string) get_permalink( $posts_page_id ) ) === untrailingslashit( $url ) ? $posts_page_id : 0;
 	}
 
 	/**
