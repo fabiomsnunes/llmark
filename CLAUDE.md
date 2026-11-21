@@ -16,6 +16,8 @@ The wp.org distribution is **not** this git repo. Releases go out over **SVN**, 
    wp dist-archive . <out>/llmark.zip --plugin-dirname=llmark
    ```
    Ships `includes/`, `llmark.php`, `readme.txt`, `uninstall.php`, `LICENSE`, **`vendor-prefixed/`**. Excludes `vendor/`, `tests/`, `composer.*`, dotfiles.
+   On a Local site run it as `localwp cli wp dist-archive ...`: the global `wp` fails with "Required file 'localship.php' doesn't exist".
+   **Smoke-test the zip before SVN:** install it on a clean site, check `class_exists( 'LLMark\\Vendor\\League\\HTMLToMarkdown\\HtmlConverter' )` and convert one page. A broken Strauss autoload fails silently into the plain-text fallback (1.0.0 shipped that way).
 2. **Checkout** `svn checkout https://plugins.svn.wordpress.org/llmark` and lay out:
    - clean build → `trunk/`
    - copy of trunk → `tags/<version>/` (must equal `Stable tag` in readme.txt)
