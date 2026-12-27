@@ -4,7 +4,7 @@ Tags: markdown, llms-txt, ai, woocommerce, llm
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,10 +18,11 @@ LLMark gives AI agents a clean Markdown version of your WordPress content, so as
 * **Works with page builders.** Bricks, Elementor, Beaver Builder, Oxygen and the rest: LLMark converts the page your visitors actually see, not just the post content.
 * **WooCommerce-aware.** Products come with the real price, stock, SKU and variations, read live from WooCommerce instead of scraped off the page.
 * **Private stays private.** Nothing you've set to `noindex`, private or password-protected is ever exposed to agents.
+* **Multilingual.** Works with WPML and Polylang, with one `llms.txt` per language.
 * **Easy to discover.** An optional `llms.txt` index and link hints point agents straight at your Markdown.
 * **Solid under the hood.** Markdown is produced by league/html-to-markdown, an open-source converter with over 30 million downloads, and comes with clean YAML frontmatter. No bloat, no phone-home, no lock-in.
 
-Agents fetch the Markdown by adding `.md` to any URL, with `?output_format=md`, or via an `Accept: text/markdown` header.
+Agents fetch the Markdown by adding `.md` to the URL of any post, page, product, category, tag, brand or shop page, with `?output_format=md`, or via an `Accept: text/markdown` header.
 
 == Screenshots ==
 
@@ -46,6 +47,10 @@ Yes. LLMark renders the page the way a visitor sees it and converts its main con
 
 Yes. Products are rendered from the WooCommerce data layer with accurate price, SKU, stock, attributes and a variations table.
 
+= Does it work with WPML and Polylang? =
+
+Yes. Every translation has its own Markdown URL (`/fr/about.md`), and each language has its own `llms.txt` (`/fr/llms.txt`) that links to the others.
+
 = I get a 404 when I add .md to a URL. Why? =
 
 Pretty permalinks must be enabled. Go to **Settings → Permalinks**, pick any structure other than "Plain", and save once to refresh the rewrite rules. The `?output_format=md` parameter works regardless of permalink settings.
@@ -60,11 +65,24 @@ No. Once active, eligible content is served as Markdown on the fly. Visit **Sett
 
 = Can developers customise the output? =
 
-Yes. LLMark exposes filters to control eligibility and shape the Markdown and its frontmatter:
+Yes, with these filters:
 
-* `llmark_is_eligible` decides whether a given post is served as Markdown.
-* `llmark_frontmatter_data` (and `llmark_product_frontmatter_data` for WooCommerce) adds or changes YAML frontmatter fields.
+* `llmark_is_eligible` decides whether a post is served as Markdown, and `llmark_is_archive_eligible` whether a category, tag, brand or the shop is.
+* `llmark_content_sections` adds, removes or reorders the sections of a post, page or product (such as `title`, `content` or `variations`). `llmark_archive_sections` does the same for lists.
+* `llmark_frontmatter_data`, `llmark_product_frontmatter_data` and `llmark_archive_frontmatter_data` change the YAML frontmatter fields.
+* `llmark_cache_version` ties the cached Markdown to your own data: return a different value when it changes. `llmark_cache_enabled` turns the cache off.
 * `llmark_response_headers` adjusts the headers sent with Markdown responses.
+
+`llmark_get_markdown_url( $post )` returns the Markdown URL of a post or term, or an empty string when LLMark does not serve it. It also converts a permalink, without checking whether that page is served.
+
+For example, to add a section to every product:
+
+`add_filter( 'llmark_content_sections', function ( $sections, $post ) {
+	if ( 'product' === $post->post_type ) {
+		$sections['delivery'] = '## Delivery' . "\n\n" . 'Ships in 2 days.';
+	}
+	return $sections;
+}, 10, 2 );`
 
 Which post types are exposed is set on the Settings screen, so the common case needs no code.
 
@@ -74,13 +92,19 @@ No. LLMark sends no data to any external service.
 
 == Changelog ==
 
-= 1.0.2 =
+= 1.1.0 =
+* New: categories, tags, brands, other public taxonomies and the shop have `.md` URLs, with pagination and discovery links.
+* New: WPML and Polylang support, with one `llms.txt` per language.
+* New: filters to change the sections of the Markdown and to control the cache, and `llmark_get_markdown_url()` to get the Markdown URL of any post or term.
+* Improvement: lists of products link to the Markdown of each product.
+* Improvement: a stock change clears the cached Markdown of the product's translations.
 * Fix: WooCommerce products are served as Markdown by default. Settings you already saved are kept.
-* Fix: content types set to noindex in Yoast SEO are no longer served, linked or listed in llms.txt.
+* Fix: content types, categories and tags set to noindex in Yoast SEO, Rank Math, SEOPress or All in One SEO are no longer served, linked or listed in llms.txt.
 * Fix: the shop, cart, checkout and My account pages no longer appear in llms.txt or the discovery links with a Markdown URL that did not work.
 * Fix: plugins that restrict access to a page now also block its Markdown, including cached copies.
 * Fix: product frontmatter says whether prices include tax (`prices_include_tax`), and product lists show every price on that same basis.
 * Fix: `/page.md/` redirects to `/page.md`.
+* Fix: uninstalling removes all the cached data.
 
 = 1.0.1 =
 * Fix: Markdown was plain text without headings, links or tables, because the bundled converter was not loading.
