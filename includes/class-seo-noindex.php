@@ -61,7 +61,8 @@ final class Seo_Noindex {
 	public function is_post_type_archive_noindexed( string $post_type ): bool {
 		return $this->yoast_default( 'noindex-ptarchive-' . $post_type )
 			|| $this->rank_math( '', 'pt_' . $post_type )
-			|| $this->seopress_default( 'seopress_titles_archive_titles', $post_type );
+			|| $this->seopress_default( 'seopress_titles_archive_titles', $post_type )
+			|| $this->aioseo( $post_type );
 	}
 
 	/**
@@ -163,12 +164,12 @@ final class Seo_Noindex {
 	}
 
 	/**
-	 * All in One SEO, post or term.
+	 * All in One SEO, post, term or post type archive.
 	 *
 	 * Its settings span a custom table and two options objects, so its own robots
 	 * class does the reading. On a copy: that class keeps its state between calls.
 	 *
-	 * @param WP_Post|WP_Term $item Post or term.
+	 * @param WP_Post|WP_Term|string $item Post, term or post type slug.
 	 */
 	private function aioseo( $item ): bool {
 		if ( ! function_exists( 'aioseo' ) ) {
@@ -179,8 +180,10 @@ final class Seo_Noindex {
 			$robots = clone aioseo()->meta->robots;
 			if ( $item instanceof WP_Term ) {
 				$robots->term( $item );
-			} else {
+			} elseif ( $item instanceof WP_Post ) {
 				$robots->post( $item );
+			} elseif ( aioseo()->dynamicOptions->searchAppearance->archives->has( $item ) ) {
+				$robots->globalValues( array( 'archives', $item ), true );
 			}
 			$attributes = ( new \ReflectionProperty( $robots, 'attributes' ) )->getValue( $robots );
 			return ! empty( $attributes['noindex'] );

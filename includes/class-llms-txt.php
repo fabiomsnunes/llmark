@@ -1,6 +1,7 @@
 <?php
 /**
- * The optional `/llms.txt` discovery index (default OFF).
+ * The optional `/llms.txt` discovery index (default OFF), one per language on
+ * WPML and Polylang sites (`/fr/llms.txt`).
  *
  * Emits an llmstxt.org-style file: an H1 site name, a blockquote summary, then
  * per-post-type sections listing eligible published entries by their Markdown
@@ -76,15 +77,15 @@ final class Llms_Txt {
 	}
 
 	/**
-	 * Whether the current request is for `/llms.txt`.
+	 * Whether the current request is for `llms.txt` at the home of a language.
 	 */
 	private function is_llms_request(): bool {
 		if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
 			return false;
 		}
 		$uri  = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) );
-		$path = trim( (string) wp_parse_url( $uri, PHP_URL_PATH ), '/' );
-		return 'llms.txt' === $path;
+		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		return 'llms.txt' === basename( $path ) && Languages::is_home( dirname( $path ) );
 	}
 
 	/**
@@ -122,7 +123,28 @@ final class Llms_Txt {
 			}
 		}
 
+		$languages = $this->other_languages();
+		if ( array() !== $languages ) {
+			$lines = array_merge( $lines, array( '', '## Languages' ), $languages );
+		}
+
 		return implode( "\n", $lines ) . "\n";
+	}
+
+	/**
+	 * Links to the `llms.txt` of every other language with a URL of its own.
+	 *
+	 * @return string[]
+	 */
+	private function other_languages(): array {
+		$links = array();
+		foreach ( Languages::all() as $code => $language ) {
+			$home = trailingslashit( $language['url'] );
+			if ( Languages::current() !== $code && ! str_contains( $home, '?' ) ) {
+				$links[] = '- [' . Links::escape_link_text( $language['name'] ) . '](' . $home . 'llms.txt)';
+			}
+		}
+		return $links;
 	}
 
 	/**

@@ -87,8 +87,10 @@ final class Cache {
 		add_action( 'switch_theme', array( $this, 'purge_all' ) );
 
 		// WooCommerce product/variation changes.
-		add_action( 'woocommerce_update_product', array( $this, 'purge_post' ) );
-		add_action( 'woocommerce_delete_product', array( $this, 'purge_post' ) );
+		add_action( 'woocommerce_update_product', array( $this, 'purge_product' ) );
+		add_action( 'woocommerce_delete_product', array( $this, 'purge_product' ) );
+		add_action( 'woocommerce_update_product_variation', array( $this, 'purge_product' ) );
+		add_action( 'woocommerce_updated_product_stock', array( $this, 'purge_product' ) );
 		add_action( 'update_option_woocommerce_calc_taxes', array( $this, 'purge_all' ) );
 		add_action( 'update_option_woocommerce_prices_include_tax', array( $this, 'purge_all' ) );
 	}
@@ -187,6 +189,27 @@ final class Cache {
 		$post = get_post( (int) $post_id );
 		if ( $post instanceof WP_Post ) {
 			delete_transient( $this->key( $post ) );
+		}
+	}
+
+	/**
+	 * Purge a product and its translations, which share its stock: WooCommerce
+	 * Multilingual copies it between them without firing a stock hook. For a
+	 * variation, purge the product whose table lists it.
+	 *
+	 * @param int $product_id Product or variation ID.
+	 */
+	public function purge_product( $product_id ): void {
+		$product = get_post( (int) $product_id );
+		if ( $product instanceof WP_Post && 'product_variation' === $product->post_type ) {
+			$product = get_post( $product->post_parent );
+		}
+		if ( ! $product instanceof WP_Post ) {
+			return;
+		}
+
+		foreach ( array( $product->ID, ...Languages::translations( $product->ID, $product->post_type ) ) as $id ) {
+			$this->purge_post( $id );
 		}
 	}
 

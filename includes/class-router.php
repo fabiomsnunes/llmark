@@ -109,6 +109,13 @@ final class Router {
 	private bool $is_md_route = false;
 
 	/**
+	 * Whether this request asks for Markdown with `?output_format=md`.
+	 *
+	 * @var bool
+	 */
+	private bool $is_md_format = false;
+
+	/**
 	 * Post whose rendered page is captured at `template_include`, with whether
 	 * ineligibility found there should 404.
 	 *
@@ -192,9 +199,10 @@ final class Router {
 	 * @return array<string,mixed>
 	 */
 	public function resolve_md_route( array $query_vars ): array {
-		if ( array( self::QUERY_VAR_FORMAT ) === array_keys( $query_vars ) ) {
-			return $this->static_front_page_vars( $query_vars );
-		}
+		// Any extra query var makes WordPress and Polylang take the home page for
+		// something else, so the main query never sees this one.
+		$this->is_md_format = 'md' === ( $query_vars[ self::QUERY_VAR_FORMAT ] ?? '' );
+		unset( $query_vars[ self::QUERY_VAR_FORMAT ] );
 
 		if ( ! isset( $query_vars[ self::QUERY_VAR_MD ] ) || '' === (string) $query_vars[ self::QUERY_VAR_MD ] ) {
 			return $query_vars;
@@ -242,7 +250,8 @@ final class Router {
 	private function archive_vars_for( string $path ): ?array {
 		global $wp_rewrite;
 
-		$taxonomy_vars = array_filter( wp_list_pluck( get_taxonomies( array( 'publicly_queryable' => true ), 'objects' ), 'query_var' ) );
+		// Polylang's language is a taxonomy too, but `/fr/` is a home page.
+		$taxonomy_vars = array_diff( array_filter( wp_list_pluck( get_taxonomies( array( 'publicly_queryable' => true ), 'objects' ), 'query_var' ) ), array( 'lang' ) );
 		$path          = trim( $path, '/' );
 
 		foreach ( (array) $wp_rewrite->wp_rewrite_rules() as $pattern => $query ) {
@@ -285,22 +294,6 @@ final class Router {
 			return 0;
 		}
 		return untrailingslashit( (string) get_permalink( $posts_page_id ) ) === untrailingslashit( $url ) ? $posts_page_id : 0;
-	}
-
-	/**
-	 * Keep `?output_format=md` on the home URL pointing at a static front page.
-	 * Any query var makes WordPress drop the front page and load the posts
-	 * index, so the request would get the blog archive instead.
-	 *
-	 * @param array<string,mixed> $query_vars Parsed query vars (only output_format).
-	 * @return array<string,mixed>
-	 */
-	private function static_front_page_vars( array $query_vars ): array {
-		$front_page_id = (int) get_option( 'page_on_front' );
-		if ( 'page' !== get_option( 'show_on_front' ) || $front_page_id <= 0 ) {
-			return $query_vars;
-		}
-		return $query_vars + array( 'page_id' => $front_page_id );
 	}
 
 	/**
@@ -392,7 +385,7 @@ final class Router {
 			return;
 		}
 
-		if ( 'md' === get_query_var( self::QUERY_VAR_FORMAT ) ) {
+		if ( $this->is_md_format ) {
 			$this->maybe_serve( $post, false );
 			return;
 		}
@@ -443,7 +436,7 @@ final class Router {
 			return;
 		}
 
-		$wants_markdown = 'md' === get_query_var( self::QUERY_VAR_FORMAT )
+		$wants_markdown = $this->is_md_format
 			|| ( $this->options->accept_negotiation() && $this->negotiator->prefers_markdown( $this->accept_header() ) );
 
 		if ( $wants_markdown ) {
