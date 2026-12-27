@@ -6,9 +6,10 @@
  *
  * Two layers:
  *  - Visibility (hard): public post type, publicly viewable status, not
- *    password-protected, not excluded per-post.
- *  - Indexability (soft, toggleable): site-wide discourage-search plus the
- *    per-post `noindex` meta of the major SEO plugins.
+ *    password-protected, not excluded per-post, not a WooCommerce page with no
+ *    content of its own.
+ *  - Indexability (soft, toggleable): site-wide discourage-search, the
+ *    per-post `noindex` meta of the major SEO plugins and Yoast's per-type one.
  *
  * @package LLMark
  */
@@ -56,6 +57,7 @@ final class Eligibility {
 			&& $this->is_post_type_enabled( $post )
 			&& $this->is_visible( $post )
 			&& ! $this->is_excluded( $post )
+			&& ! $this->is_store_system_page( $post )
 			&& ! $this->is_noindexed( $post );
 
 		/**
@@ -98,8 +100,22 @@ final class Eligibility {
 	}
 
 	/**
+	 * Whether the post is one of WooCommerce's own pages. Cart, checkout and My
+	 * account show the visitor's own session, so they never belong in shared
+	 * Markdown; the shop page is served as the product archive, not as a page.
+	 *
+	 * @param WP_Post $post Post.
+	 */
+	private function is_store_system_page( WP_Post $post ): bool {
+		if ( 'page' !== $post->post_type || ! function_exists( 'wc_get_page_id' ) ) {
+			return false;
+		}
+		return in_array( $post->ID, array_map( 'wc_get_page_id', array( 'shop', 'cart', 'checkout', 'myaccount' ) ), true );
+	}
+
+	/**
 	 * Soft indexability gate. Honours the site-wide "discourage search" option
-	 * and the per-post `noindex` meta of Yoast, Rank Math, SEOPress and AIOSEO.
+	 * and the `noindex` settings of Yoast, Rank Math, SEOPress and AIOSEO.
 	 *
 	 * @param WP_Post $post Post.
 	 */
@@ -109,7 +125,7 @@ final class Eligibility {
 		}
 
 		$noindexed = $this->is_site_discouraged()
-			|| $this->has_yoast_noindex( $post->ID )
+			|| $this->has_yoast_noindex( $post )
 			|| $this->has_rank_math_noindex( $post->ID )
 			|| $this->has_seopress_noindex( $post->ID )
 			|| $this->has_aioseo_noindex( $post->ID );
@@ -131,12 +147,20 @@ final class Eligibility {
 	}
 
 	/**
-	 * Yoast SEO per-post noindex (`1` = noindex).
+	 * Yoast SEO noindex: the post's own choice (`1` = noindex, `2` = index),
+	 * otherwise the "Show in search results" setting of its post type.
 	 *
-	 * @param int $post_id Post ID.
+	 * @param WP_Post $post Post.
 	 */
-	private function has_yoast_noindex( int $post_id ): bool {
-		return '1' === (string) get_post_meta( $post_id, '_yoast_wpseo_meta-robots-noindex', true );
+	private function has_yoast_noindex( WP_Post $post ): bool {
+		$post_setting = (string) get_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', true );
+		if ( '1' === $post_setting ) {
+			return true;
+		}
+		if ( '2' === $post_setting || ! class_exists( '\WPSEO_Options' ) ) {
+			return false;
+		}
+		return (bool) \WPSEO_Options::get( 'noindex-' . $post->post_type, false );
 	}
 
 	/**

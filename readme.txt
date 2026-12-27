@@ -2,9 +2,9 @@
 Contributors: fabiomsnunes
 Tags: markdown, llms-txt, ai, woocommerce, llm
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,14 @@ Which post types are exposed is set on the Settings screen, so the common case n
 No. LLMark sends no data to any external service.
 
 == Changelog ==
+
+= 1.0.2 =
+* Fix: WooCommerce products are served as Markdown by default. Settings you already saved are kept.
+* Fix: content types set to noindex in Yoast SEO are no longer served, linked or listed in llms.txt.
+* Fix: the shop, cart, checkout and My account pages no longer appear in llms.txt or the discovery links with a Markdown URL that did not work.
+* Fix: plugins that restrict access to a page now also block its Markdown, including cached copies.
+* Fix: product frontmatter says whether prices include tax (`prices_include_tax`), and product lists show every price on that same basis.
+* Fix: `/page.md/` redirects to `/page.md`.
 
 = 1.0.1 =
 * Fix: Markdown was plain text without headings, links or tables, because the bundled converter was not loading.

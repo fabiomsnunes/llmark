@@ -102,6 +102,29 @@ final class EligibilityTest extends TestCase {
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
 	}
 
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_store_system_pages_are_ineligible(): void {
+		$page_ids = array(
+			'shop'      => 20,
+			'cart'      => 21,
+			'checkout'  => 22,
+			'myaccount' => -1, // Page not set in WooCommerce.
+		);
+		Functions\when( 'wc_get_page_id' )->alias( static fn ( string $page ) => $page_ids[ $page ] );
+
+		$this->make_post( 'page', 20 );
+		$this->assertFalse( $this->eligibility()->is_eligible( 20 ) );
+		$this->make_post( 'page', 21 );
+		$this->assertFalse( $this->eligibility()->is_eligible( 21 ) );
+		$this->make_post( 'page', 22 );
+		$this->assertFalse( $this->eligibility()->is_eligible( 22 ) );
+		$this->make_post( 'page', 23 );
+		$this->assertTrue( $this->eligibility()->is_eligible( 23 ) );
+	}
+
 	public function test_site_wide_discourage_blocks(): void {
 		Functions\when( 'get_option' )->alias(
 			static fn ( string $n, $d = false ) => 'blog_public' === $n ? '0' : $d
@@ -116,6 +139,33 @@ final class EligibilityTest extends TestCase {
 		);
 		$this->make_post( 'post' );
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @dataProvider yoast_type_noindex_cases
+	 */
+	public function test_yoast_post_type_noindex( string $post_setting, bool $type_noindexed, bool $expected ): void {
+		require_once dirname( __DIR__ ) . '/stubs/wpseo-options.php';
+		\WPSEO_Options::$values = array( 'noindex-page' => $type_noindexed );
+		Functions\when( 'get_post_meta' )->alias(
+			static fn ( int $id, string $key, bool $single ) => '_yoast_wpseo_meta-robots-noindex' === $key ? $post_setting : ''
+		);
+		$this->make_post( 'page' );
+		$this->assertSame( $expected, $this->eligibility()->is_eligible( 7 ) );
+	}
+
+	/**
+	 * @return array<string,array{0:string,1:bool,2:bool}>
+	 */
+	public static function yoast_type_noindex_cases(): array {
+		return array(
+			'type noindexed, post on default'      => array( '', true, false ),
+			'type noindexed, post forced to index' => array( '2', true, true ),
+			'type indexed, post on default'        => array( '0', false, true ),
+			'type indexed, post noindexed'         => array( '1', false, false ),
+		);
 	}
 
 	public function test_rank_math_noindex_blocks(): void {

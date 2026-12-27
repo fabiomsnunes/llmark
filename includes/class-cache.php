@@ -72,6 +72,9 @@ final class Cache {
 		add_action( 'delete_term', array( $this, 'purge_all' ) );
 		add_action( 'update_option_' . Options::OPTION_KEY, array( $this, 'purge_all' ) );
 
+		// Yoast SEO's per-type noindex decides which entries llms.txt lists.
+		add_action( 'update_option_wpseo_titles', array( $this, 'purge_all' ) );
+
 		// Page builders save content to post meta, often without touching the post.
 		add_action( 'added_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
 		add_action( 'updated_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );
@@ -82,6 +85,8 @@ final class Cache {
 		// WooCommerce product/variation changes.
 		add_action( 'woocommerce_update_product', array( $this, 'purge_post' ) );
 		add_action( 'woocommerce_delete_product', array( $this, 'purge_post' ) );
+		add_action( 'update_option_woocommerce_calc_taxes', array( $this, 'purge_all' ) );
+		add_action( 'update_option_woocommerce_prices_include_tax', array( $this, 'purge_all' ) );
 	}
 
 	/**

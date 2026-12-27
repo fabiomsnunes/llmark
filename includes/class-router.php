@@ -15,6 +15,10 @@
  * cache miss that page is captured at `template_include` and converted:
  * builders that keep their content outside `post_content` only exist there.
  *
+ * Markdown is served last on `template_redirect`, so a plugin that restricts
+ * access there answers first. Only the 404 of an ineligible `.md` URL is
+ * decided early, before anything redirects it to the HTML page.
+ *
  * @package LLMark
  */
 
@@ -155,7 +159,8 @@ final class Router {
 		add_filter( 'query_vars', array( $this, 'register_query_vars' ) );
 		add_filter( 'request', array( $this, 'resolve_md_route' ) );
 		add_filter( 'redirect_canonical', array( $this, 'keep_md_url' ) );
-		add_action( 'template_redirect', array( $this, 'maybe_serve_markdown' ), 1 );
+		add_action( 'template_redirect', array( $this, 'prepare_md_route' ), 1 );
+		add_action( 'template_redirect', array( $this, 'maybe_serve_markdown' ), PHP_INT_MAX );
 		add_filter( 'wp_headers', array( $this, 'advertise_vary' ) );
 	}
 
@@ -288,10 +293,38 @@ final class Router {
 	}
 
 	/**
+	 * Turn a `.md` request that can't be served into a 404, and keep the others
+	 * on their URL until {@see Router::maybe_serve_markdown()} runs.
+	 */
+	public function prepare_md_route(): void {
+		if ( ! $this->is_md_route ) {
+			return;
+		}
+
+		$post     = get_queried_object();
+		$servable = is_singular() && $post instanceof WP_Post
+			? $this->eligibility->is_eligible( $post )
+			: is_home() && $this->options->archives_enabled();
+		if ( ! $servable ) {
+			$this->not_found();
+			return;
+		}
+
+		// WooCommerce's "Geolocate (with page caching support)" would bounce the
+		// request to `/x.md/?v=hash`; the Markdown does not vary by location.
+		remove_action( 'template_redirect', array( 'WC_Cache_Helper', 'geolocation_ajax_redirect' ) );
+	}
+
+	/**
 	 * Dispatch the request to a Markdown surface, if any applies.
 	 */
 	public function maybe_serve_markdown(): void {
 		if ( $this->is_md_route ) {
+			// Only servable `.md` requests still are singular or home here.
+			if ( ! is_404() ) {
+				$this->redirect_trailing_slash();
+			}
+
 			$post = get_queried_object();
 			if ( is_singular() && $post instanceof WP_Post ) {
 				$this->maybe_serve( $post, true );
@@ -321,6 +354,38 @@ final class Router {
 		if ( $this->options->accept_negotiation() && $this->negotiator->prefers_markdown( $this->accept_header() ) ) {
 			$this->maybe_serve( $post, false );
 		}
+	}
+
+	/**
+	 * Send `/path.md/` to `/path.md`, so each page has a single Markdown URL.
+	 */
+	private function redirect_trailing_slash(): void {
+		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$url         = $this->without_trailing_slash( $request_uri );
+		if ( null !== $url && wp_safe_redirect( $url, 301, 'LLMark' ) ) {
+			exit;
+		}
+	}
+
+	/**
+	 * The absolute URL of a `.md/` request without its trailing slash, query
+	 * string kept, or null when there is no slash to remove.
+	 *
+	 * The host is always the site's own: a request for `//other.host/x.md/`
+	 * must not turn into a redirect to that host.
+	 *
+	 * @param string $request_uri Request path and query string.
+	 */
+	private function without_trailing_slash( string $request_uri ): ?string {
+		$parts = explode( '?', $request_uri, 2 );
+		if ( 1 !== preg_match( '#\.md/+$#', $parts[0] ) ) {
+			return null;
+		}
+
+		$home   = (array) wp_parse_url( home_url( '/' ) );
+		$origin = ( $home['scheme'] ?? 'https' ) . '://' . ( $home['host'] ?? '' ) . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
+
+		return $origin . '/' . trim( $parts[0], '/' ) . ( isset( $parts[1] ) ? '?' . $parts[1] : '' );
 	}
 
 	/**

@@ -70,6 +70,13 @@ final class RouterPathTest extends TestCase {
 		return $post;
 	}
 
+	public function test_markdown_is_served_after_access_restrictions(): void {
+		$router = $this->router();
+		$router->register();
+
+		$this->assertSame( PHP_INT_MAX, has_action( 'template_redirect', array( $router, 'maybe_serve_markdown' ) ) );
+	}
+
 	public function test_requests_without_md_path_are_untouched(): void {
 		$vars = array( 'pagename' => 'about' );
 		$this->assertSame( $vars, $this->router()->resolve_md_route( $vars ) );
@@ -160,6 +167,30 @@ final class RouterPathTest extends TestCase {
 
 	public function test_traversal_md_path_is_a_404(): void {
 		$this->assertSame( array( 'error' => '404' ), $this->router()->resolve_md_route( array( 'llmark_md' => '../wp-config' ) ) );
+	}
+
+	/**
+	 * @dataProvider trailing_slash_cases
+	 */
+	public function test_trailing_slash_is_removed_on_the_same_site( string $request_uri, ?string $expected ): void {
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		$method = new ReflectionMethod( Router::class, 'without_trailing_slash' );
+		$method->setAccessible( true );
+		$this->assertSame( $expected, $method->invoke( $this->router(), $request_uri ) );
+	}
+
+	/**
+	 * @return array<string,array{0:string,1:string|null}>
+	 */
+	public static function trailing_slash_cases(): array {
+		return array(
+			'trailing slash'      => array( '/product/x.md/', 'https://example.test/product/x.md' ),
+			'query string kept'   => array( '/x.md/?a=1&b=x%20y', 'https://example.test/x.md?a=1&b=x%20y' ),
+			'repeated slashes'    => array( '/x.md//', 'https://example.test/x.md' ),
+			'another host'        => array( '//evil.test/x.md/', 'https://example.test/evil.test/x.md' ),
+			'already without it'  => array( '/x.md', null ),
+			'slash in query only' => array( '/x.md?next=/y.md/', null ),
+		);
 	}
 
 	/**
