@@ -3,10 +3,12 @@
  * Lazy render + persistent cache with explicit invalidation.
  *
  * Markdown is rendered on first request and stored in the object cache /
- * transient layer. The cache key folds in `post_modified_gmt`, the active
- * locale, an options hash and a global generation counter, so most edits
- * invalidate implicitly; explicit purge hooks make term/settings/Woo changes
- * deterministic too.
+ * transient layer. The cache key folds in `post_modified_gmt`, an options hash
+ * and a global generation counter, so most edits invalidate implicitly;
+ * explicit purge hooks make term/settings/Woo changes deterministic too.
+ *
+ * One entry per post holds its render in every locale. A purge has to clear
+ * them all: a sale on the French shop changes the stock the English page shows.
  *
  * @package LLMark
  */
@@ -90,24 +92,88 @@ final class Cache {
 	}
 
 	/**
-	 * Fetch a cached render for a post, or null on miss.
+	 * Fetch the cached render of a post in the current locale, or null on miss.
 	 *
 	 * @param WP_Post $post Post.
 	 * @return array<string,mixed>|null
 	 */
 	public function get( WP_Post $post ): ?array {
-		$value = get_transient( $this->key( $post ) );
-		return is_array( $value ) ? $value : null;
+		if ( ! $this->is_enabled( $post ) ) {
+			return null;
+		}
+
+		$render = $this->renders( $post )[ get_locale() ] ?? null;
+		if ( ! is_array( $render ) || ! isset( $render['version'], $render['rendered'] ) || self::version( $post ) !== $render['version'] ) {
+			return null;
+		}
+		return is_array( $render['rendered'] ) ? $render['rendered'] : null;
 	}
 
 	/**
-	 * Store a render for a post.
+	 * Store the render of a post in the current locale.
 	 *
 	 * @param WP_Post             $post     Post.
 	 * @param array<string,mixed> $rendered Renderer result.
 	 */
 	public function set( WP_Post $post, array $rendered ): void {
-		set_transient( $this->key( $post ), $rendered, self::TTL );
+		if ( ! $this->is_enabled( $post ) ) {
+			return;
+		}
+
+		$renders                 = $this->renders( $post );
+		$renders[ get_locale() ] = array(
+			'version'  => self::version( $post ),
+			'rendered' => $rendered,
+		);
+		set_transient( $this->key( $post ), $renders, self::TTL );
+	}
+
+	/**
+	 * The extra version other code gives to cached Markdown.
+	 *
+	 * @param WP_Post|null $post Post, or null for `llms.txt`.
+	 */
+	public static function version( ?WP_Post $post ): string {
+		/**
+		 * Filter the version of cached Markdown. Return a string that changes with
+		 * the data your code adds (shop settings, shipping zones...): Markdown
+		 * cached under another version is rendered again.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param string       $version Version, empty by default.
+		 * @param WP_Post|null $post    Post, or null for `llms.txt`.
+		 */
+		return (string) apply_filters( 'llmark_cache_version', '', $post );
+	}
+
+	/**
+	 * Whether the Markdown of a post may be read from and written to the cache.
+	 *
+	 * @param WP_Post $post Post.
+	 */
+	private function is_enabled( WP_Post $post ): bool {
+		/**
+		 * Filter whether the Markdown of a post is cached. Return false for a
+		 * request or a post type whose output changes from visitor to visitor.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param bool    $enabled Whether to use the cache.
+		 * @param WP_Post $post    Post.
+		 */
+		return (bool) apply_filters( 'llmark_cache_enabled', true, $post );
+	}
+
+	/**
+	 * Every cached render of a post, by locale.
+	 *
+	 * @param WP_Post $post Post.
+	 * @return array<string,mixed>
+	 */
+	private function renders( WP_Post $post ): array {
+		$renders = get_transient( $this->key( $post ) );
+		return is_array( $renders ) ? $renders : array();
 	}
 
 	/**
@@ -183,7 +249,6 @@ final class Cache {
 				get_current_blog_id(),
 				$post->ID,
 				$post->post_modified_gmt,
-				get_locale(),
 				$this->options->hash(),
 				$this->generation(),
 			)

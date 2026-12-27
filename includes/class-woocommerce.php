@@ -188,31 +188,21 @@ class WooCommerce {
 	 * @param string  $description_html Long-description HTML.
 	 */
 	private function body( WP_Post $post, $product, string $description_html ): string {
-		$body = '';
-
 		$title = trim( wp_strip_all_tags( get_the_title( $post ) ) );
-		if ( '' !== $title ) {
-			$body .= '# ' . str_replace( array( "\r", "\n" ), ' ', $title ) . "\n\n";
-		}
-
 		$short = trim( wp_strip_all_tags( (string) $product->get_short_description() ) );
-		if ( '' !== $short ) {
-			$body .= $this->blockquote( $short ) . "\n\n";
-		}
+		$table = 'variable' === $product->get_type() ? $this->variations_table( $product ) : '';
 
-		$long = $this->converter->convert( $this->extractor->clean( $description_html ) );
-		if ( '' !== trim( $long ) ) {
-			$body .= $long . "\n";
-		}
-
-		if ( 'variable' === $product->get_type() ) {
-			$table = $this->variations_table( $product );
-			if ( '' !== $table ) {
-				$body .= "\n## Variations\n\n" . $table . "\n";
-			}
-		}
-
-		return $body;
+		return Sections::join(
+			Sections::for_post(
+				array(
+					'title'       => '' !== $title ? '# ' . str_replace( array( "\r", "\n" ), ' ', $title ) : '',
+					'summary'     => '' !== $short ? $this->blockquote( $short ) : '',
+					'description' => $this->converter->convert( $this->extractor->clean( $description_html ) ),
+					'variations'  => '' !== $table ? "## Variations\n\n" . $table : '',
+				),
+				$post
+			)
+		);
 	}
 
 	/**

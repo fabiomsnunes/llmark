@@ -74,7 +74,7 @@ final class Archive_Renderer {
 		$total_pages  = max( 1, (int) $query->max_num_pages );
 
 		$lines = $this->items( $query );
-		$body  = $this->body( $title, $lines, $current_page, $total_pages );
+		$body  = $this->body( $query, $title, $lines, $current_page, $total_pages );
 
 		$document = '';
 		$front    = $this->frontmatter_data( $query, $title, $canonical, $current_page, $total_pages, count( $lines ) );
@@ -215,33 +215,28 @@ final class Archive_Renderer {
 	/**
 	 * The Markdown body: title, item lines and a next-page link.
 	 *
+	 * @param WP_Query $query        Archive query.
 	 * @param string   $title        Archive title.
 	 * @param string[] $item_lines   Pre-rendered Markdown link lines.
 	 * @param int      $current_page Current page.
 	 * @param int      $total_pages  Total pages.
 	 */
-	private function body( string $title, array $item_lines, int $current_page, int $total_pages ): string {
-		$lines = array( '# ' . str_replace( array( "\r", "\n" ), ' ', $title ), '' );
+	private function body( WP_Query $query, string $title, array $item_lines, int $current_page, int $total_pages ): string {
+		$next = $current_page < $total_pages
+			? '[Next page](' . add_query_arg( 'output_format', 'md', $this->page_url( $current_page + 1 ) ) . ')'
+			: '';
 
-		$description = wp_strip_all_tags( (string) get_the_archive_description() );
-		if ( '' !== trim( $description ) ) {
-			$lines[] = trim( $description );
-			$lines[] = '';
-		}
-
-		if ( array() === $item_lines ) {
-			$lines[] = '_No entries._';
-		} else {
-			$lines = array_merge( $lines, $item_lines );
-		}
-
-		if ( $current_page < $total_pages ) {
-			$next    = add_query_arg( 'output_format', 'md', $this->page_url( $current_page + 1 ) );
-			$lines[] = '';
-			$lines[] = '[Next page](' . $next . ')';
-		}
-
-		return implode( "\n", $lines ) . "\n";
+		return Sections::join(
+			Sections::for_archive(
+				array(
+					'title'       => '# ' . str_replace( array( "\r", "\n" ), ' ', $title ),
+					'description' => trim( wp_strip_all_tags( (string) get_the_archive_description() ) ),
+					'items'       => array() === $item_lines ? '_No entries._' : implode( "\n", $item_lines ),
+					'pagination'  => $next,
+				),
+				$query
+			)
+		);
 	}
 
 	/**
