@@ -15,6 +15,10 @@
  * cache miss that page is captured at `template_include` and converted:
  * builders that keep their content outside `post_content` only exist there.
  *
+ * Markdown is served last on `template_redirect`, so a plugin that restricts
+ * access there answers first. Only the 404 of an ineligible `.md` URL is
+ * decided early, before anything redirects it to the HTML page.
+ *
  * @package LLMark
  */
 
@@ -105,6 +109,13 @@ final class Router {
 	private bool $is_md_route = false;
 
 	/**
+	 * Whether this request asks for Markdown with `?output_format=md`.
+	 *
+	 * @var bool
+	 */
+	private bool $is_md_format = false;
+
+	/**
 	 * Post whose rendered page is captured at `template_include`, with whether
 	 * ineligibility found there should 404.
 	 *
@@ -155,7 +166,8 @@ final class Router {
 		add_filter( 'query_vars', array( $this, 'register_query_vars' ) );
 		add_filter( 'request', array( $this, 'resolve_md_route' ) );
 		add_filter( 'redirect_canonical', array( $this, 'keep_md_url' ) );
-		add_action( 'template_redirect', array( $this, 'maybe_serve_markdown' ), 1 );
+		add_action( 'template_redirect', array( $this, 'prepare_md_route' ), 1 );
+		add_action( 'template_redirect', array( $this, 'maybe_serve_markdown' ), PHP_INT_MAX );
 		add_filter( 'wp_headers', array( $this, 'advertise_vary' ) );
 	}
 
@@ -187,9 +199,10 @@ final class Router {
 	 * @return array<string,mixed>
 	 */
 	public function resolve_md_route( array $query_vars ): array {
-		if ( array( self::QUERY_VAR_FORMAT ) === array_keys( $query_vars ) ) {
-			return $this->static_front_page_vars( $query_vars );
-		}
+		// Any extra query var makes WordPress and Polylang take the home page for
+		// something else, so the main query never sees this one.
+		$this->is_md_format = 'md' === ( $query_vars[ self::QUERY_VAR_FORMAT ] ?? '' );
+		unset( $query_vars[ self::QUERY_VAR_FORMAT ] );
 
 		if ( ! isset( $query_vars[ self::QUERY_VAR_MD ] ) || '' === (string) $query_vars[ self::QUERY_VAR_MD ] ) {
 			return $query_vars;
@@ -208,9 +221,14 @@ final class Router {
 		if ( $post_id <= 0 && null !== $url ) {
 			$post_id = $this->posts_page_for( $url );
 		}
-		$post = $post_id > 0 ? get_post( $post_id ) : null;
+		$post = $post_id > 0 && ! $this->is_shop_page( $post_id ) ? get_post( $post_id ) : null;
 		if ( ! $post instanceof WP_Post ) {
-			return array( 'error' => '404' );
+			$archive_vars = null !== $url ? $this->archive_vars_for( (string) $query_vars[ self::QUERY_VAR_MD ] ) : null;
+			if ( null === $archive_vars ) {
+				return array( 'error' => '404' );
+			}
+			$this->is_md_route = true;
+			return $archive_vars;
 		}
 
 		$this->is_md_route = true;
@@ -219,6 +237,48 @@ final class Router {
 			$query['paged'] = $paged;
 		}
 		return $query;
+	}
+
+	/**
+	 * Query vars of the term or post type archive a path names, or null. Runs
+	 * the path through the site's own rewrite rules, so custom bases, nested
+	 * terms, pages and language folders resolve as they do for the HTML page.
+	 *
+	 * @param string $path Requested path without the `.md` suffix.
+	 * @return array<string,mixed>|null
+	 */
+	private function archive_vars_for( string $path ): ?array {
+		global $wp_rewrite;
+
+		// Polylang's language is a taxonomy too, but `/fr/` is a home page.
+		$taxonomy_vars = array_diff( array_filter( wp_list_pluck( get_taxonomies( array( 'publicly_queryable' => true ), 'objects' ), 'query_var' ) ), array( 'lang' ) );
+		$path          = trim( $path, '/' );
+
+		foreach ( (array) $wp_rewrite->wp_rewrite_rules() as $pattern => $query ) {
+			if ( 1 !== preg_match( "#^$pattern#", $path, $matches ) && 1 !== preg_match( "#^$pattern#", rawurldecode( $path ), $matches ) ) {
+				continue;
+			}
+
+			$query = (string) preg_replace( '!^.+\?!', '', $query );
+			parse_str( (string) \WP_MatchesMapRegex::apply( $query, $matches ), $vars );
+			$vars = array_filter( $vars, static fn ( $value ) => '' !== $value );
+
+			$archive_keys = array_merge( $taxonomy_vars, array( 'post_type' ) );
+			$allowed_keys = array_merge( $archive_keys, array( 'paged', 'lang' ) );
+			if ( array() !== array_intersect( $archive_keys, array_keys( $vars ) ) && array() === array_diff( array_keys( $vars ), $allowed_keys ) ) {
+				return $vars;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a post is WooCommerce's shop page, which shows the product archive.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	private function is_shop_page( int $post_id ): bool {
+		return function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) === $post_id;
 	}
 
 	/**
@@ -234,22 +294,6 @@ final class Router {
 			return 0;
 		}
 		return untrailingslashit( (string) get_permalink( $posts_page_id ) ) === untrailingslashit( $url ) ? $posts_page_id : 0;
-	}
-
-	/**
-	 * Keep `?output_format=md` on the home URL pointing at a static front page.
-	 * Any query var makes WordPress drop the front page and load the posts
-	 * index, so the request would get the blog archive instead.
-	 *
-	 * @param array<string,mixed> $query_vars Parsed query vars (only output_format).
-	 * @return array<string,mixed>
-	 */
-	private function static_front_page_vars( array $query_vars ): array {
-		$front_page_id = (int) get_option( 'page_on_front' );
-		if ( 'page' !== get_option( 'show_on_front' ) || $front_page_id <= 0 ) {
-			return $query_vars;
-		}
-		return $query_vars + array( 'page_id' => $front_page_id );
 	}
 
 	/**
@@ -288,14 +332,42 @@ final class Router {
 	}
 
 	/**
+	 * Turn a `.md` request that can't be served into a 404, and keep the others
+	 * on their URL until {@see Router::maybe_serve_markdown()} runs.
+	 */
+	public function prepare_md_route(): void {
+		if ( ! $this->is_md_route ) {
+			return;
+		}
+
+		$post     = get_queried_object();
+		$servable = is_singular() && $post instanceof WP_Post
+			? $this->eligibility->is_eligible( $post )
+			: $this->is_archive_servable();
+		if ( ! $servable ) {
+			$this->not_found();
+			return;
+		}
+
+		// WooCommerce's "Geolocate (with page caching support)" would bounce the
+		// request to `/x.md/?v=hash`; the Markdown does not vary by location.
+		remove_action( 'template_redirect', array( 'WC_Cache_Helper', 'geolocation_ajax_redirect' ) );
+	}
+
+	/**
 	 * Dispatch the request to a Markdown surface, if any applies.
 	 */
 	public function maybe_serve_markdown(): void {
 		if ( $this->is_md_route ) {
+			// Only servable `.md` requests are still not a 404 here.
+			if ( ! is_404() ) {
+				$this->redirect_trailing_slash();
+			}
+
 			$post = get_queried_object();
 			if ( is_singular() && $post instanceof WP_Post ) {
 				$this->maybe_serve( $post, true );
-			} elseif ( is_home() && $this->options->archives_enabled() ) {
+			} elseif ( $this->is_archive_servable() ) {
 				$this->serve_archive();
 			} else {
 				$this->not_found();
@@ -313,7 +385,7 @@ final class Router {
 			return;
 		}
 
-		if ( 'md' === get_query_var( self::QUERY_VAR_FORMAT ) ) {
+		if ( $this->is_md_format ) {
 			$this->maybe_serve( $post, false );
 			return;
 		}
@@ -324,15 +396,47 @@ final class Router {
 	}
 
 	/**
+	 * Send `/path.md/` to `/path.md`, so each page has a single Markdown URL.
+	 */
+	private function redirect_trailing_slash(): void {
+		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$url         = $this->without_trailing_slash( $request_uri );
+		if ( null !== $url && wp_safe_redirect( $url, 301, 'LLMark' ) ) {
+			exit;
+		}
+	}
+
+	/**
+	 * The absolute URL of a `.md/` request without its trailing slash, query
+	 * string kept, or null when there is no slash to remove.
+	 *
+	 * The host is always the site's own: a request for `//other.host/x.md/`
+	 * must not turn into a redirect to that host.
+	 *
+	 * @param string $request_uri Request path and query string.
+	 */
+	private function without_trailing_slash( string $request_uri ): ?string {
+		$parts = explode( '?', $request_uri, 2 );
+		if ( 1 !== preg_match( '#\.md/+$#', $parts[0] ) ) {
+			return null;
+		}
+
+		$home   = (array) wp_parse_url( home_url( '/' ) );
+		$origin = ( $home['scheme'] ?? 'https' ) . '://' . ( $home['host'] ?? '' ) . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
+
+		return $origin . '/' . trim( $parts[0], '/' ) . ( isset( $parts[1] ) ? '?' . $parts[1] : '' );
+	}
+
+	/**
 	 * Serve a non-singular archive as a Markdown link-list when requested via
 	 * `?output_format=md` or Accept negotiation.
 	 */
 	private function maybe_serve_archive(): void {
-		if ( ! $this->options->archives_enabled() || ! $this->is_archive_context() ) {
+		if ( ! $this->is_archive_servable() ) {
 			return;
 		}
 
-		$wants_markdown = 'md' === get_query_var( self::QUERY_VAR_FORMAT )
+		$wants_markdown = $this->is_md_format
 			|| ( $this->options->accept_negotiation() && $this->negotiator->prefers_markdown( $this->accept_header() ) );
 
 		if ( $wants_markdown ) {
@@ -358,15 +462,17 @@ final class Router {
 	}
 
 	/**
-	 * Whether the current request is a renderable archive (not search/feed/404).
+	 * Whether the current request is an archive that may be served as Markdown
+	 * (never search, feeds or 404).
 	 */
-	private function is_archive_context(): bool {
-		if ( is_search() || is_feed() || is_404() ) {
+	private function is_archive_servable(): bool {
+		if ( ! $this->options->archives_enabled() || is_search() || is_feed() || is_404() ) {
 			return false;
 		}
-
-		return is_home() || is_archive() || is_post_type_archive()
-			|| is_category() || is_tag() || is_tax() || is_author();
+		if ( is_category() || is_tag() || is_tax() || is_post_type_archive() ) {
+			return $this->eligibility->is_archive_eligible( get_queried_object() );
+		}
+		return is_home() || is_archive();
 	}
 
 	/**

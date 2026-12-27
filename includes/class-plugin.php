@@ -63,7 +63,7 @@ final class Plugin {
 	 * Shared eligibility gate.
 	 */
 	public function eligibility(): Eligibility {
-		return $this->services['eligibility'] ??= new Eligibility( $this->options() );
+		return $this->services['eligibility'] ??= new Eligibility( $this->options(), new Seo_Noindex() );
 	}
 
 	/**
@@ -126,7 +126,7 @@ final class Plugin {
 	 * Shared discovery hints.
 	 */
 	public function discovery(): Discovery {
-		return $this->services['discovery'] ??= new Discovery( $this->eligibility() );
+		return $this->services['discovery'] ??= new Discovery( $this->eligibility(), $this->archive_renderer() );
 	}
 
 	/**

@@ -82,10 +82,17 @@ final class Renderer {
 			$html = $this->extractor->clean( $this->rendered_content( $post ) );
 		}
 		$html = $this->prepare_html( $html );
-		$body = $this->converter->convert( $html );
 
+		$sections   = Sections::for_post(
+			array(
+				'title'   => $this->heading( $post ),
+				'content' => $this->converter->convert( $html ),
+			),
+			$post
+		);
+		$body       = Sections::join( array_diff_key( $sections, array( 'title' => true ) ) );
 		$word_count = Format::word_count( $body );
-		$document   = $this->assemble( $post, $body, $word_count );
+		$document   = $this->frontmatter_block( $post, $body, $word_count ) . Sections::join( $sections );
 
 		return array(
 			'markdown'        => $document,
@@ -188,28 +195,28 @@ final class Renderer {
 	}
 
 	/**
-	 * Assemble the final document: optional frontmatter, H1 title, body.
+	 * The post title as an H1, or an empty string when it has none.
+	 *
+	 * @param WP_Post $post Post.
+	 */
+	private function heading( WP_Post $post ): string {
+		$title = trim( wp_strip_all_tags( get_the_title( $post ) ) );
+		return '' !== $title ? '# ' . str_replace( array( "\r", "\n" ), ' ', $title ) : '';
+	}
+
+	/**
+	 * The frontmatter block with its blank line, or an empty string when off.
 	 *
 	 * @param WP_Post $post       Post.
-	 * @param string  $body       Converted Markdown body.
+	 * @param string  $body       Markdown body.
 	 * @param int     $word_count Word count of the body.
 	 */
-	private function assemble( WP_Post $post, string $body, int $word_count ): string {
-		$document = '';
-
-		if ( $this->options->frontmatter_enabled() ) {
-			$frontmatter = $this->frontmatter->render( $this->frontmatter_data( $post, $body, $word_count ) );
-			if ( '' !== $frontmatter ) {
-				$document .= $frontmatter . "\n";
-			}
+	private function frontmatter_block( WP_Post $post, string $body, int $word_count ): string {
+		if ( ! $this->options->frontmatter_enabled() ) {
+			return '';
 		}
-
-		$title = trim( wp_strip_all_tags( get_the_title( $post ) ) );
-		if ( '' !== $title ) {
-			$document .= '# ' . str_replace( array( "\r", "\n" ), ' ', $title ) . "\n\n";
-		}
-
-		return $document . $body;
+		$frontmatter = $this->frontmatter->render( $this->frontmatter_data( $post, $body, $word_count ) );
+		return '' !== $frontmatter ? $frontmatter . "\n" : '';
 	}
 
 	/**

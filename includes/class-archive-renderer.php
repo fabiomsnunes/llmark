@@ -74,7 +74,7 @@ final class Archive_Renderer {
 		$total_pages  = max( 1, (int) $query->max_num_pages );
 
 		$lines = $this->items( $query );
-		$body  = $this->body( $title, $lines, $current_page, $total_pages );
+		$body  = $this->body( $query, $title, $lines, $current_page, $total_pages );
 
 		$document = '';
 		$front    = $this->frontmatter_data( $query, $title, $canonical, $current_page, $total_pages, count( $lines ) );
@@ -112,12 +112,25 @@ final class Archive_Renderer {
 			return (string) get_author_posts_url( $object->ID );
 		}
 
-		$posts_page = (int) get_option( 'page_for_posts' );
+		$posts_page = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0;
 		if ( is_home() && $posts_page > 0 ) {
 			return (string) get_permalink( $posts_page );
 		}
 
-		return home_url( '/' );
+		return Languages::home_url();
+	}
+
+	/**
+	 * Markdown URL of a page of this archive: `.md` for terms and post types,
+	 * `?output_format=md` for the listings that have no `.md` route.
+	 *
+	 * @param int $page Page number.
+	 */
+	public function markdown_url( int $page = 1 ): string {
+		$html_url = $page > 1 ? $this->page_url( $page ) : $this->canonical_url();
+		return is_category() || is_tag() || is_tax() || is_post_type_archive()
+			? Links::markdown_url( $html_url )
+			: add_query_arg( 'output_format', 'md', $html_url );
 	}
 
 	/**
@@ -215,33 +228,28 @@ final class Archive_Renderer {
 	/**
 	 * The Markdown body: title, item lines and a next-page link.
 	 *
+	 * @param WP_Query $query        Archive query.
 	 * @param string   $title        Archive title.
 	 * @param string[] $item_lines   Pre-rendered Markdown link lines.
 	 * @param int      $current_page Current page.
 	 * @param int      $total_pages  Total pages.
 	 */
-	private function body( string $title, array $item_lines, int $current_page, int $total_pages ): string {
-		$lines = array( '# ' . str_replace( array( "\r", "\n" ), ' ', $title ), '' );
+	private function body( WP_Query $query, string $title, array $item_lines, int $current_page, int $total_pages ): string {
+		$next = $current_page < $total_pages
+			? '[Next page](' . $this->markdown_url( $current_page + 1 ) . ')'
+			: '';
 
-		$description = wp_strip_all_tags( (string) get_the_archive_description() );
-		if ( '' !== trim( $description ) ) {
-			$lines[] = trim( $description );
-			$lines[] = '';
-		}
-
-		if ( array() === $item_lines ) {
-			$lines[] = '_No entries._';
-		} else {
-			$lines = array_merge( $lines, $item_lines );
-		}
-
-		if ( $current_page < $total_pages ) {
-			$next    = add_query_arg( 'output_format', 'md', $this->page_url( $current_page + 1 ) );
-			$lines[] = '';
-			$lines[] = '[Next page](' . $next . ')';
-		}
-
-		return implode( "\n", $lines ) . "\n";
+		return Sections::join(
+			Sections::for_archive(
+				array(
+					'title'       => '# ' . str_replace( array( "\r", "\n" ), ' ', $title ),
+					'description' => trim( wp_strip_all_tags( (string) get_the_archive_description() ) ),
+					'items'       => array() === $item_lines ? '_No entries._' : implode( "\n", $item_lines ),
+					'pagination'  => $next,
+				),
+				$query
+			)
+		);
 	}
 
 	/**
@@ -262,7 +270,7 @@ final class Archive_Renderer {
 			'type'          => 'archive',
 			'title'         => $title,
 			'url'           => $canonical,
-			'markdown_url'  => add_query_arg( 'output_format', 'md', $canonical ),
+			'markdown_url'  => $this->markdown_url( $current_page ),
 			'taxonomy'      => $object instanceof WP_Term ? $object->taxonomy : null,
 			'term'          => $object instanceof WP_Term ? $object->name : null,
 			'language'      => str_replace( '_', '-', get_locale() ),

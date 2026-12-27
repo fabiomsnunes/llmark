@@ -3,7 +3,7 @@
  * Plugin Name:       LLMark – Markdown for AI Agents & LLMs
  * Plugin URI:        https://wordpress.org/plugins/llmark/
  * Description:       Converts your WordPress & WooCommerce content to clean Markdown on the fly for AI agents and LLMs. Humans still get your HTML.
- * Version:           1.0.1
+ * Version:           1.1.0
  * Requires at least: 6.6
  * Requires PHP:      8.1
  * Author:            Fábio Nunes - WPlus
@@ -21,13 +21,14 @@ namespace LLMark;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 
 define( 'LLMark\\PLUGIN_FILE', __FILE__ );
 define( 'LLMark\\PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LLMark\\PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
 require_once PLUGIN_DIR . 'includes/autoload.php';
+require_once PLUGIN_DIR . 'includes/functions.php';
 
 register_activation_hook( __FILE__, array( Plugin::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( Plugin::class, 'deactivate' ) );

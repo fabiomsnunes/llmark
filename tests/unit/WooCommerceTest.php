@@ -13,6 +13,7 @@ use Brain\Monkey;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Yaml\Yaml;
 use LLMark\Content_Extractor;
 use LLMark\Converter;
 use LLMark\Frontmatter;
@@ -28,6 +29,7 @@ final class WooCommerceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		Monkey\setUp();
+		Functions\when( 'get_current_blog_id' )->justReturn( 1 );
 		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
 		Functions\when( 'home_url' )->alias( static fn ( string $path = '' ) => 'https://shop.test' . $path );
 
@@ -35,6 +37,8 @@ final class WooCommerceTest extends TestCase {
 		Functions\when( 'get_permalink' )->justReturn( 'https://example.com/product/cool-hoodie/' );
 		Functions\when( 'get_locale' )->justReturn( 'en_US' );
 		Functions\when( 'get_woocommerce_currency' )->justReturn( 'EUR' );
+		Functions\when( 'wc_tax_enabled' )->justReturn( true );
+		Functions\when( 'wc_prices_include_tax' )->justReturn( false );
 		Functions\when( 'wp_strip_all_tags' )->alias(
 			static fn ( $text ) => trim( self::strip_tags_polyfill( (string) $text ) )
 		);
@@ -227,6 +231,31 @@ final class WooCommerceTest extends TestCase {
 		$this->assertStringContainsString( 'on_sale: false', $md );
 	}
 
+	/**
+	 * @dataProvider tax_cases
+	 */
+	public function test_frontmatter_says_whether_prices_include_tax( bool $taxes_enabled, bool $include_tax, ?bool $expected ): void {
+		Functions\when( 'get_term' )->justReturn( null );
+		Functions\when( 'is_wp_error' )->justReturn( false );
+		Functions\when( 'wc_tax_enabled' )->justReturn( $taxes_enabled );
+		Functions\when( 'wc_prices_include_tax' )->justReturn( $include_tax );
+		Functions\when( 'wc_get_product' )->justReturn( $this->simple_product() );
+
+		$data = Yaml::parse( explode( '---', $this->renderer()->render_product( $this->post() )['markdown'] )[1] );
+		$this->assertSame( $expected, $data['prices_include_tax'] ?? null );
+	}
+
+	/**
+	 * @return array<string,array{0:bool,1:bool,2:bool|null}>
+	 */
+	public static function tax_cases(): array {
+		return array(
+			'entered with tax'    => array( true, true, true ),
+			'entered without tax' => array( true, false, false ),
+			'taxes turned off'    => array( false, false, null ),
+		);
+	}
+
 	public function test_variable_product_variations_table(): void {
 		Functions\when( 'get_term' )->justReturn( null );
 		Functions\when( 'is_wp_error' )->justReturn( false );
@@ -294,9 +323,17 @@ final class WooCommerceTest extends TestCase {
 	public function test_product_list_item(): void {
 		$md = $this->renderer()->product_list_item( $this->simple_product() );
 
-		$this->assertStringContainsString( '- [Cool Hoodie](https://example.com/product/cool-hoodie/)', $md );
+		$this->assertStringContainsString( '- [Cool Hoodie](https://example.com/product/cool-hoodie.md)', $md );
 		$this->assertStringContainsString( '€10.00', $md );
 		$this->assertStringContainsString( 'A cozy hoodie.', $md );
+	}
+
+	public function test_variable_list_item_uses_the_stored_prices(): void {
+		$product = $this->simple_product( array( 'get_type' => 'variable' ) );
+		$product->shouldReceive( 'get_variation_price' )->with( 'min', false )->andReturn( '10.00' );
+		$product->shouldReceive( 'get_variation_price' )->with( 'max', false )->andReturn( '12.00' );
+
+		$this->assertStringContainsString( '€10.00 – €12.00', $this->renderer()->product_list_item( $product ) );
 	}
 
 	/**

@@ -25,11 +25,14 @@ final class Options {
 	/**
 	 * Default configuration. Also the schema for sanitisation on save.
 	 *
+	 * Stores get their products by default. A saved settings row always carries
+	 * its own post types, so this never overrides the site owner's choice.
+	 *
 	 * @return array<string,mixed>
 	 */
 	public static function defaults(): array {
 		return array(
-			'enabled_post_types' => array( 'post', 'page' ),
+			'enabled_post_types' => class_exists( 'WooCommerce' ) ? array( 'post', 'page', 'product' ) : array( 'post', 'page' ),
 			'ignore_selectors'   => array( 'nav', 'header', 'footer', 'form', 'script', 'style' ),
 			'respect_noindex'    => true,
 			'accept_negotiation' => true,

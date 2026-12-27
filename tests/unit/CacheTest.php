@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace LLMark\Tests\Unit;
 
 use Brain\Monkey;
+use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use Mockery;
 use PHPUnit\Framework\TestCase;
@@ -68,6 +69,7 @@ final class CacheTest extends TestCase {
 				return true;
 			}
 		);
+		Functions\when( 'get_transient' )->justReturn( false );
 	}
 
 	protected function tearDown(): void {
@@ -102,8 +104,84 @@ final class CacheTest extends TestCase {
 	}
 
 	public function test_hit_returns_array(): void {
-		Functions\when( 'get_transient' )->justReturn( array( 'markdown' => 'cached' ) );
+		$this->use_stored_transients();
+		$this->cache()->set( $this->post(), array( 'markdown' => 'cached' ) );
 		$this->assertSame( array( 'markdown' => 'cached' ), $this->cache()->get( $this->post() ) );
+	}
+
+	/**
+	 * A stock change in one language must not leave the others outdated.
+	 */
+	public function test_purge_clears_every_locale(): void {
+		$this->use_stored_transients();
+		Functions\when( 'get_post' )->justReturn( $this->post() );
+		$locale = 'en_US';
+		Functions\when( 'get_locale' )->alias(
+			static function () use ( &$locale ) {
+				return $locale;
+			}
+		);
+
+		$this->cache()->set( $this->post(), array( 'markdown' => 'english' ) );
+		$locale = 'fr_FR';
+		$this->assertNull( $this->cache()->get( $this->post() ) );
+		$this->cache()->set( $this->post(), array( 'markdown' => 'french' ) );
+		$this->cache()->purge_post( 7 );
+
+		$this->assertNull( $this->cache()->get( $this->post() ) );
+		$locale = 'en_US';
+		$this->assertNull( $this->cache()->get( $this->post() ) );
+	}
+
+	public function test_another_version_is_a_miss(): void {
+		$this->use_stored_transients();
+		$version = 'v1';
+		Filters\expectApplied( 'llmark_cache_version' )->andReturnUsing(
+			static function () use ( &$version ) {
+				return $version;
+			}
+		);
+
+		$this->cache()->set( $this->post(), array( 'markdown' => 'cached' ) );
+		$this->assertNotNull( $this->cache()->get( $this->post() ) );
+		$version = 'v2';
+		$this->assertNull( $this->cache()->get( $this->post() ) );
+	}
+
+	public function test_disabled_cache_neither_reads_nor_writes(): void {
+		$this->use_stored_transients();
+		$this->cache()->set( $this->post(), array( 'markdown' => 'cached' ) );
+
+		Filters\expectApplied( 'llmark_cache_enabled' )->andReturn( false );
+		$this->assertNull( $this->cache()->get( $this->post() ) );
+		$this->captured_key = null;
+		$this->cache()->set( $this->post(), array( 'markdown' => 'x' ) );
+		$this->assertNull( $this->captured_key );
+	}
+
+	/**
+	 * Back the transient functions with an array instead of capturing keys.
+	 */
+	private function use_stored_transients(): void {
+		$stored = array();
+		Functions\when( 'get_transient' )->alias(
+			static function ( string $key ) use ( &$stored ) {
+				return $stored[ $key ] ?? false;
+			}
+		);
+		Functions\when( 'set_transient' )->alias(
+			function ( string $key, $value ) use ( &$stored ) {
+				$this->captured_key = $key;
+				$stored[ $key ]     = $value;
+				return true;
+			}
+		);
+		Functions\when( 'delete_transient' )->alias(
+			static function ( string $key ) use ( &$stored ) {
+				unset( $stored[ $key ] );
+				return true;
+			}
+		);
 	}
 
 	public function test_builder_content_meta_purges_the_post(): void {

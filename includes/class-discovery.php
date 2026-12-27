@@ -2,7 +2,7 @@
 /**
  * Discovery hints: tell agents where the Markdown twin lives.
  *
- * On eligible singular HTML responses we emit both a `<link rel="alternate"
+ * On eligible posts and archives we emit both a `<link rel="alternate"
  * type="text/markdown">` in the head and the RFC 8288 `Link:` HTTP header (so
  * HEAD requests and non-HTML responses advertise it too). This is the same
  * `rel=alternate` family as RSS and hreflang, on the format axis.
@@ -31,12 +31,21 @@ final class Discovery {
 	private Eligibility $eligibility;
 
 	/**
-	 * Construct discovery with its eligibility gate.
+	 * Archive renderer, which knows the Markdown URL of the current archive.
 	 *
-	 * @param Eligibility $eligibility Eligibility gate.
+	 * @var Archive_Renderer
 	 */
-	public function __construct( Eligibility $eligibility ) {
-		$this->eligibility = $eligibility;
+	private Archive_Renderer $archive_renderer;
+
+	/**
+	 * Construct discovery with its collaborators.
+	 *
+	 * @param Eligibility      $eligibility      Eligibility gate.
+	 * @param Archive_Renderer $archive_renderer Archive renderer.
+	 */
+	public function __construct( Eligibility $eligibility, Archive_Renderer $archive_renderer ) {
+		$this->eligibility      = $eligibility;
+		$this->archive_renderer = $archive_renderer;
 	}
 
 	/**
@@ -48,7 +57,7 @@ final class Discovery {
 	}
 
 	/**
-	 * Echo the `<link rel="alternate">` head tag on eligible singular views.
+	 * Echo the `<link rel="alternate">` head tag on eligible views.
 	 */
 	public function render_link_tag(): void {
 		$url = $this->markdown_url_for_current();
@@ -63,7 +72,7 @@ final class Discovery {
 	}
 
 	/**
-	 * Send the `Link` header on eligible singular HTML responses.
+	 * Send the `Link` header on eligible HTML responses.
 	 */
 	public function send_link_header(): void {
 		if ( headers_sent() ) {
@@ -81,9 +90,14 @@ final class Discovery {
 	}
 
 	/**
-	 * The Markdown URL for the current singular view, or '' when not eligible.
+	 * The Markdown URL of the current post or archive, or '' when not eligible.
 	 */
 	private function markdown_url_for_current(): string {
+		if ( is_category() || is_tag() || is_tax() || is_post_type_archive() ) {
+			return $this->eligibility->is_archive_eligible( get_queried_object() )
+				? $this->archive_renderer->markdown_url( max( 1, (int) get_query_var( 'paged' ) ) )
+				: '';
+		}
 		if ( ! is_singular() ) {
 			return '';
 		}
