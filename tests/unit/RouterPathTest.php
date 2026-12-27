@@ -24,6 +24,7 @@ use LLMark\Negotiator;
 use LLMark\Options;
 use LLMark\Renderer;
 use LLMark\Router;
+use LLMark\Seo_Noindex;
 use LLMark\WooCommerce;
 
 /**
@@ -41,6 +42,7 @@ final class RouterPathTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		unset( $GLOBALS['wp_rewrite'] );
 		Monkey\tearDown();
 		parent::tearDown();
 	}
@@ -48,7 +50,7 @@ final class RouterPathTest extends TestCase {
 	private function router(): Router {
 		$options     = new Options();
 		$extractor   = new Content_Extractor( $options );
-		$eligibility = new Eligibility( $options );
+		$eligibility = new Eligibility( $options, new Seo_Noindex() );
 		$woocommerce = new WooCommerce( $options, new Converter( $options ), new Frontmatter(), $extractor );
 		return new Router(
 			$options,
@@ -133,6 +135,7 @@ final class RouterPathTest extends TestCase {
 	}
 
 	public function test_unresolvable_md_path_is_a_404_and_keeps_canonical_redirects(): void {
+		$this->use_rewrite_rules( array() );
 		Functions\when( 'url_to_postid' )->justReturn( 0 );
 		$router = $this->router();
 
@@ -194,6 +197,74 @@ final class RouterPathTest extends TestCase {
 	}
 
 	/**
+	 * @dataProvider archive_paths
+	 *
+	 * @param string                   $path     Path of a `.md` request.
+	 * @param array<string,mixed>|null $expected Query vars, or null for a 404.
+	 */
+	public function test_archive_paths_resolve_through_the_rewrite_rules( string $path, ?array $expected ): void {
+		$this->use_rewrite_rules(
+			array(
+				'(en|fr)/category/(.+?)/?$'              => 'index.php?lang=$matches[1]&category_name=$matches[2]',
+				'category/(.+?)/feed/(feed|rdf|rss2)/?$' => 'index.php?category_name=$matches[1]&feed=$matches[2]',
+				'category/(.+?)/page/?([0-9]{1,})/?$'    => 'index.php?category_name=$matches[1]&paged=$matches[2]',
+				'category/(.+?)/?$'                      => 'index.php?category_name=$matches[1]',
+				'shop/?$'                                => 'index.php?post_type=product',
+				'product/([^/]+)/?$'                     => 'index.php?product=$matches[1]',
+				'([0-9]{4})/?$'                          => 'index.php?year=$matches[1]',
+				'(.?.+?)(?:/([0-9]+))?/?$'               => 'index.php?pagename=$matches[1]&page=$matches[2]',
+			)
+		);
+		Functions\when( 'url_to_postid' )->justReturn( 0 );
+
+		$router = $this->router();
+		$this->assertSame( $expected ?? array( 'error' => '404' ), $router->resolve_md_route( array( 'llmark_md' => $path ) ) );
+		$this->assertSame( null === $expected ? 'https://example.test/x/' : false, $router->keep_md_url( 'https://example.test/x/' ) );
+	}
+
+	/**
+	 * @return array<string,array{0:string,1:array<string,mixed>|null}>
+	 */
+	public static function archive_paths(): array {
+		return array(
+			'nested category' => array( 'category/news/tech', array( 'category_name' => 'news/tech' ) ),
+			'second page'     => array(
+				'category/news/page/2',
+				array(
+					'category_name' => 'news',
+					'paged'         => '2',
+				),
+			),
+			'language folder' => array(
+				'fr/category/actus',
+				array(
+					'lang'          => 'fr',
+					'category_name' => 'actus',
+				),
+			),
+			'shop'            => array( 'shop', array( 'post_type' => 'product' ) ),
+			'missing product' => array( 'product/nope', null ),
+			'year archive'    => array( '2026', null ),
+			'missing page'    => array( 'nope', null ),
+		);
+	}
+
+	/**
+	 * Give the site a set of rewrite rules, with core's category taxonomy.
+	 *
+	 * @param array<string,string> $rules Pattern => query.
+	 */
+	private function use_rewrite_rules( array $rules ): void {
+		require_once dirname( __DIR__ ) . '/stubs/wp-matchesmapregex.php';
+		$GLOBALS['wp_rewrite'] = \Mockery::mock(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- unset in tearDown().
+		$GLOBALS['wp_rewrite']->shouldReceive( 'wp_rewrite_rules' )->andReturn( $rules );
+		Functions\when( 'get_taxonomies' )->justReturn( array( 'category' => (object) array( 'query_var' => 'category_name' ) ) );
+		Functions\when( 'wp_list_pluck' )->alias(
+			static fn ( array $items, string $field ) => array_map( static fn ( $item ) => $item->$field, $items )
+		);
+	}
+
+	/**
 	 * Invoke Router::validate_path() regardless of visibility.
 	 *
 	 * @param string $path Candidate path.
@@ -202,7 +273,7 @@ final class RouterPathTest extends TestCase {
 	private function validate( string $path ): ?string {
 		$options     = new Options();
 		$renderer    = new Renderer( $options, new Converter( $options ), new Frontmatter(), new Content_Extractor( $options ) );
-		$eligibility = new Eligibility( $options );
+		$eligibility = new Eligibility( $options, new Seo_Noindex() );
 		$woocommerce = new WooCommerce( $options, new Converter( $options ), new Frontmatter(), new Content_Extractor( $options ) );
 		$router      = new Router(
 			$options,

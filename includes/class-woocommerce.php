@@ -134,7 +134,7 @@ class WooCommerce {
 	 */
 	public function product_list_item( $product ): string {
 		$name = trim( wp_strip_all_tags( (string) $product->get_name() ) );
-		$url  = (string) get_permalink( $product->get_id() );
+		$url  = Links::markdown_url( (string) get_permalink( $product->get_id() ) );
 		$line = '- [' . Links::escape_link_text( $name ) . '](' . $url . ')';
 
 		$price = $this->price_text( $product );

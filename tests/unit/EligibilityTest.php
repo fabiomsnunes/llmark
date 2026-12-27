@@ -15,6 +15,7 @@ use Mockery;
 use PHPUnit\Framework\TestCase;
 use LLMark\Eligibility;
 use LLMark\Options;
+use LLMark\Seo_Noindex;
 use WP_Post;
 
 /**
@@ -58,7 +59,7 @@ final class EligibilityTest extends TestCase {
 	}
 
 	private function eligibility(): Eligibility {
-		return new Eligibility( new Options() );
+		return new Eligibility( new Options(), new Seo_Noindex() );
 	}
 
 	public function test_published_enabled_post_is_eligible(): void {
@@ -184,34 +185,6 @@ final class EligibilityTest extends TestCase {
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
 	}
 
-	public function test_aioseo_noindex_blocks(): void {
-		require_once dirname( __DIR__ ) . '/stubs/aioseo-post.php';
-		Functions\when( 'aioseo' )->justReturn( true );
-		$aioseo_post                             = new \stdClass();
-		$aioseo_post->robots_default             = false; // Custom robots in effect.
-		$aioseo_post->robots_noindex             = true;
-		\AIOSEO\Plugin\Common\Models\Post::$next = $aioseo_post;
-
-		$this->make_post( 'post' );
-		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
-
-		\AIOSEO\Plugin\Common\Models\Post::$next = null;
-	}
-
-	public function test_aioseo_default_robots_does_not_block(): void {
-		require_once dirname( __DIR__ ) . '/stubs/aioseo-post.php';
-		Functions\when( 'aioseo' )->justReturn( true );
-		$aioseo_post                             = new \stdClass();
-		$aioseo_post->robots_default             = true; // Site defaults — AIOSEO not forcing noindex.
-		$aioseo_post->robots_noindex             = true;
-		\AIOSEO\Plugin\Common\Models\Post::$next = $aioseo_post;
-
-		$this->make_post( 'post' );
-		$this->assertTrue( $this->eligibility()->is_eligible( 7 ) );
-
-		\AIOSEO\Plugin\Common\Models\Post::$next = null;
-	}
-
 	public function test_respect_noindex_disabled_allows_noindexed_post(): void {
 		// Options row turns the noindex gate off.
 		Functions\when( 'get_option' )->alias(
@@ -237,5 +210,46 @@ final class EligibilityTest extends TestCase {
 		);
 		$this->make_post( 'post' );
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
+	}
+
+	/**
+	 * @dataProvider term_archive_cases
+	 *
+	 * @param array<string,mixed> $settings    LLMark settings.
+	 * @param string[]            $post_types  Post types of the taxonomy.
+	 * @param bool                $viewable    Whether the taxonomy is public.
+	 * @param string              $blog_public "Discourage search engines" option.
+	 * @param bool                $expected    Whether the archive is served.
+	 */
+	public function test_term_archive( array $settings, array $post_types, bool $viewable, string $blog_public, bool $expected ): void {
+		Functions\when( 'get_option' )->alias(
+			static function ( string $name, $default_value = false ) use ( $settings, $blog_public ) {
+				if ( Options::OPTION_KEY === $name ) {
+					return $settings;
+				}
+				return 'blog_public' === $name ? $blog_public : $default_value;
+			}
+		);
+		Functions\when( 'get_taxonomy' )->justReturn( (object) array( 'object_type' => $post_types ) );
+		Functions\when( 'is_taxonomy_viewable' )->justReturn( $viewable );
+		Functions\when( 'get_term_meta' )->justReturn( '' );
+		$term           = Mockery::mock( \WP_Term::class );
+		$term->term_id  = 3;
+		$term->taxonomy = 'category';
+
+		$this->assertSame( $expected, $this->eligibility()->is_archive_eligible( $term ) );
+	}
+
+	/**
+	 * @return array<string,array{0:array<string,mixed>,1:string[],2:bool,3:string,4:bool}>
+	 */
+	public static function term_archive_cases(): array {
+		return array(
+			'category of posts'        => array( array(), array( 'post' ), true, '1', true ),
+			'type not enabled'         => array( array(), array( 'book' ), true, '1', false ),
+			'private taxonomy'         => array( array(), array( 'post' ), false, '1', false ),
+			'site hidden from search'  => array( array(), array( 'post' ), true, '0', false ),
+			'archives off in settings' => array( array( 'archives' => false ), array( 'post' ), true, '1', false ),
+		);
 	}
 }

@@ -31,3 +31,23 @@ if ( ! class_exists( 'WPSEO_Options' ) ) {
 		}
 	}
 }
+
+if ( ! class_exists( 'WPSEO_Taxonomy_Meta' ) ) {
+	/**
+	 * Test double for \WPSEO_Taxonomy_Meta.
+	 */
+	class WPSEO_Taxonomy_Meta {
+
+		/** @var string Noindex choice returned for any term. */
+		public static $noindex = 'default';
+
+		/**
+		 * Mimic WPSEO_Taxonomy_Meta::get_term_meta().
+		 *
+		 * @return string
+		 */
+		public static function get_term_meta() {
+			return self::$noindex;
+		}
+	}
+}
