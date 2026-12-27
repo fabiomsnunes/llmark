@@ -112,12 +112,12 @@ final class Archive_Renderer {
 			return (string) get_author_posts_url( $object->ID );
 		}
 
-		$posts_page = (int) get_option( 'page_for_posts' );
+		$posts_page = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0;
 		if ( is_home() && $posts_page > 0 ) {
 			return (string) get_permalink( $posts_page );
 		}
 
-		return home_url( '/' );
+		return Languages::home_url();
 	}
 
 	/**
@@ -127,9 +127,8 @@ final class Archive_Renderer {
 	 * @param int $page Page number.
 	 */
 	public function markdown_url( int $page = 1 ): string {
-		$object   = get_queried_object();
 		$html_url = $page > 1 ? $this->page_url( $page ) : $this->canonical_url();
-		return $object instanceof WP_Term || $object instanceof WP_Post_Type
+		return is_category() || is_tag() || is_tax() || is_post_type_archive()
 			? Links::markdown_url( $html_url )
 			: add_query_arg( 'output_format', 'md', $html_url );
 	}

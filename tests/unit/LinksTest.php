@@ -24,6 +24,7 @@ final class LinksTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		Monkey\setUp();
+		Functions\when( 'get_current_blog_id' )->justReturn( 1 );
 		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
 		Functions\when( 'home_url' )->alias( fn ( string $path = '' ) => $this->home . $path );
 		Functions\when( 'untrailingslashit' )->alias( static fn ( string $s ) => rtrim( $s, '/' ) );
