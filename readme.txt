@@ -73,7 +73,7 @@ Yes, with these filters:
 * `llmark_cache_version` ties the cached Markdown to your own data: return a different value when it changes. `llmark_cache_enabled` turns the cache off.
 * `llmark_response_headers` adjusts the headers sent with Markdown responses.
 
-`llmark_get_markdown_url( $post )` returns the Markdown URL of a post, term or permalink, or an empty string when LLMark does not serve it.
+`llmark_get_markdown_url( $post )` returns the Markdown URL of a post or term, or an empty string when LLMark does not serve it. It also converts a permalink, without checking whether that page is served.
 
 For example, to add a section to every product:
 
