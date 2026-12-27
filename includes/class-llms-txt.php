@@ -91,7 +91,7 @@ final class Llms_Txt {
 	 * The cached llms.txt body, rendered on first request.
 	 */
 	private function cached_body(): string {
-		$key    = self::TRANSIENT_PREFIX . md5( get_current_blog_id() . '|' . get_locale() . '|' . $this->options->hash() . '|' . $this->generation() );
+		$key    = self::TRANSIENT_PREFIX . md5( VERSION . '|' . get_current_blog_id() . '|' . get_locale() . '|' . $this->options->hash() . '|' . $this->generation() );
 		$cached = get_transient( $key );
 		if ( is_string( $cached ) ) {
 			return $cached;

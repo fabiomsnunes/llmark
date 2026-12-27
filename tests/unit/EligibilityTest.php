@@ -102,6 +102,26 @@ final class EligibilityTest extends TestCase {
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
 	}
 
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_store_session_pages_are_ineligible(): void {
+		$page_ids = array(
+			'cart'      => 21,
+			'checkout'  => 22,
+			'myaccount' => -1, // Page not set in WooCommerce.
+		);
+		Functions\when( 'wc_get_page_id' )->alias( static fn ( string $page ) => $page_ids[ $page ] );
+
+		$this->make_post( 'page', 21 );
+		$this->assertFalse( $this->eligibility()->is_eligible( 21 ) );
+		$this->make_post( 'page', 22 );
+		$this->assertFalse( $this->eligibility()->is_eligible( 22 ) );
+		$this->make_post( 'page', 23 );
+		$this->assertTrue( $this->eligibility()->is_eligible( 23 ) );
+	}
+
 	public function test_site_wide_discourage_blocks(): void {
 		Functions\when( 'get_option' )->alias(
 			static fn ( string $n, $d = false ) => 'blog_public' === $n ? '0' : $d
