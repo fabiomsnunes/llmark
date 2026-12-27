@@ -6,8 +6,8 @@
  *
  * Two layers:
  *  - Visibility (hard): public post type, publicly viewable status, not
- *    password-protected, not excluded per-post, not a WooCommerce page that
- *    shows the visitor's own session.
+ *    password-protected, not excluded per-post, not a WooCommerce page with no
+ *    content of its own.
  *  - Indexability (soft, toggleable): site-wide discourage-search, the
  *    per-post `noindex` meta of the major SEO plugins and Yoast's per-type one.
  *
@@ -57,7 +57,7 @@ final class Eligibility {
 			&& $this->is_post_type_enabled( $post )
 			&& $this->is_visible( $post )
 			&& ! $this->is_excluded( $post )
-			&& ! $this->is_store_session_page( $post )
+			&& ! $this->is_store_system_page( $post )
 			&& ! $this->is_noindexed( $post );
 
 		/**
@@ -100,16 +100,17 @@ final class Eligibility {
 	}
 
 	/**
-	 * Whether the post is WooCommerce's cart, checkout or My account page. They
-	 * show the visitor's own session, so they never belong in shared Markdown.
+	 * Whether the post is one of WooCommerce's own pages. Cart, checkout and My
+	 * account show the visitor's own session, so they never belong in shared
+	 * Markdown; the shop page is served as the product archive, not as a page.
 	 *
 	 * @param WP_Post $post Post.
 	 */
-	private function is_store_session_page( WP_Post $post ): bool {
+	private function is_store_system_page( WP_Post $post ): bool {
 		if ( 'page' !== $post->post_type || ! function_exists( 'wc_get_page_id' ) ) {
 			return false;
 		}
-		return in_array( $post->ID, array_map( 'wc_get_page_id', array( 'cart', 'checkout', 'myaccount' ) ), true );
+		return in_array( $post->ID, array_map( 'wc_get_page_id', array( 'shop', 'cart', 'checkout', 'myaccount' ) ), true );
 	}
 
 	/**

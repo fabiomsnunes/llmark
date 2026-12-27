@@ -106,14 +106,17 @@ final class EligibilityTest extends TestCase {
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
-	public function test_store_session_pages_are_ineligible(): void {
+	public function test_store_system_pages_are_ineligible(): void {
 		$page_ids = array(
+			'shop'      => 20,
 			'cart'      => 21,
 			'checkout'  => 22,
 			'myaccount' => -1, // Page not set in WooCommerce.
 		);
 		Functions\when( 'wc_get_page_id' )->alias( static fn ( string $page ) => $page_ids[ $page ] );
 
+		$this->make_post( 'page', 20 );
+		$this->assertFalse( $this->eligibility()->is_eligible( 20 ) );
 		$this->make_post( 'page', 21 );
 		$this->assertFalse( $this->eligibility()->is_eligible( 21 ) );
 		$this->make_post( 'page', 22 );
