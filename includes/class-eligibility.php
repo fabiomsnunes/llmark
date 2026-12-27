@@ -1,15 +1,15 @@
 <?php
 /**
- * The shared, non-bypassable gate that decides whether a post may be served as
- * Markdown — and, equally, whether its `rel=alternate` hint and `llms.txt`
- * entry are emitted.
+ * The shared, non-bypassable gate that decides whether a post or an archive may
+ * be served as Markdown — and, equally, whether its `rel=alternate` hint and
+ * `llms.txt` entry are emitted.
  *
  * Two layers:
  *  - Visibility (hard): public post type, publicly viewable status, not
  *    password-protected, not excluded per-post, not a WooCommerce page with no
  *    content of its own.
- *  - Indexability (soft, toggleable): site-wide discourage-search, the
- *    per-post `noindex` meta of the major SEO plugins and Yoast's per-type one.
+ *  - Indexability (soft, toggleable): site-wide discourage-search and the
+ *    `noindex` settings of the major SEO plugins, per item and per type.
  *
  * @package LLMark
  */
@@ -19,6 +19,8 @@ declare( strict_types=1 );
 namespace LLMark;
 
 use WP_Post;
+use WP_Post_Type;
+use WP_Term;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,12 +39,21 @@ final class Eligibility {
 	private Options $options;
 
 	/**
-	 * Construct the gate with a shared options reader.
+	 * Noindex settings of the site's SEO plugin.
 	 *
-	 * @param Options $options Plugin options.
+	 * @var Seo_Noindex
 	 */
-	public function __construct( Options $options ) {
+	private Seo_Noindex $seo;
+
+	/**
+	 * Construct the gate with its collaborators.
+	 *
+	 * @param Options     $options Plugin options.
+	 * @param Seo_Noindex $seo     SEO plugins' noindex settings.
+	 */
+	public function __construct( Options $options, Seo_Noindex $seo ) {
 		$this->options = $options;
+		$this->seo     = $seo;
 	}
 
 	/**
@@ -67,6 +78,65 @@ final class Eligibility {
 		 * @param WP_Post|null $post     The resolved post object (null if unresolved).
 		 */
 		return (bool) apply_filters( 'llmark_is_eligible', $eligible, $post instanceof WP_Post ? $post : null );
+	}
+
+	/**
+	 * Whether the archive of a term or of a post type may be served as Markdown.
+	 *
+	 * @param mixed $archive Queried object of the archive.
+	 */
+	public function is_archive_eligible( $archive ): bool {
+		$eligible = false;
+		if ( $archive instanceof WP_Term ) {
+			$eligible = $this->is_term_archive_eligible( $archive );
+		} elseif ( $archive instanceof WP_Post_Type ) {
+			$eligible = $this->is_post_type_archive_eligible( $archive );
+		}
+		$eligible = $eligible && $this->options->archives_enabled();
+
+		/**
+		 * Filter whether an archive may be served as Markdown.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param bool                      $eligible Whether the archive may be served.
+		 * @param WP_Term|WP_Post_Type|null $archive  Category, tag, brand or other term, or
+		 *                                            the post type of a listing such as the shop.
+		 */
+		return (bool) apply_filters( 'llmark_is_archive_eligible', $eligible, $archive instanceof WP_Term || $archive instanceof WP_Post_Type ? $archive : null );
+	}
+
+	/**
+	 * A term archive: public taxonomy, used by an enabled post type, indexable.
+	 *
+	 * @param WP_Term $term Term.
+	 */
+	private function is_term_archive_eligible( WP_Term $term ): bool {
+		$taxonomy = get_taxonomy( $term->taxonomy );
+		if ( false === $taxonomy || ! is_taxonomy_viewable( $taxonomy ) || array() === array_intersect( (array) $taxonomy->object_type, $this->options->enabled_post_types() ) ) {
+			return false;
+		}
+		return ! $this->options->respect_noindex()
+			|| ( ! $this->is_site_discouraged() && ! $this->seo->is_term_noindexed( $term ) );
+	}
+
+	/**
+	 * A post type archive: enabled type with a public listing, indexable. The
+	 * shop also follows the settings of the page that stands for it.
+	 *
+	 * @param WP_Post_Type $post_type Post type.
+	 */
+	private function is_post_type_archive_eligible( WP_Post_Type $post_type ): bool {
+		if ( ! $post_type->has_archive || ! is_post_type_viewable( $post_type ) || ! in_array( $post_type->name, $this->options->enabled_post_types(), true ) ) {
+			return false;
+		}
+
+		$shop_page = 'product' === $post_type->name && function_exists( 'wc_get_page_id' ) ? get_post( wc_get_page_id( 'shop' ) ) : null;
+		if ( $shop_page instanceof WP_Post && ( ! $this->is_visible( $shop_page ) || $this->is_excluded( $shop_page ) || $this->is_noindexed( $shop_page ) ) ) {
+			return false;
+		}
+		return ! $this->options->respect_noindex()
+			|| ( ! $this->is_site_discouraged() && ! $this->seo->is_post_type_archive_noindexed( $post_type->name ) );
 	}
 
 	/**
@@ -124,11 +194,7 @@ final class Eligibility {
 			return false;
 		}
 
-		$noindexed = $this->is_site_discouraged()
-			|| $this->has_yoast_noindex( $post )
-			|| $this->has_rank_math_noindex( $post->ID )
-			|| $this->has_seopress_noindex( $post->ID )
-			|| $this->has_aioseo_noindex( $post->ID );
+		$noindexed = $this->is_site_discouraged() || $this->seo->is_post_noindexed( $post );
 
 		/**
 		 * Filter whether a post is considered noindexed (and therefore withheld).
@@ -144,72 +210,5 @@ final class Eligibility {
 	 */
 	private function is_site_discouraged(): bool {
 		return '0' === (string) get_option( 'blog_public' );
-	}
-
-	/**
-	 * Yoast SEO noindex: the post's own choice (`1` = noindex, `2` = index),
-	 * otherwise the "Show in search results" setting of its post type.
-	 *
-	 * @param WP_Post $post Post.
-	 */
-	private function has_yoast_noindex( WP_Post $post ): bool {
-		$post_setting = (string) get_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', true );
-		if ( '1' === $post_setting ) {
-			return true;
-		}
-		if ( '2' === $post_setting || ! class_exists( '\WPSEO_Options' ) ) {
-			return false;
-		}
-		return (bool) \WPSEO_Options::get( 'noindex-' . $post->post_type, false );
-	}
-
-	/**
-	 * Rank Math per-post noindex (serialised array containing `noindex`).
-	 *
-	 * @param int $post_id Post ID.
-	 */
-	private function has_rank_math_noindex( int $post_id ): bool {
-		$robots = get_post_meta( $post_id, 'rank_math_robots', true );
-		return is_array( $robots ) && in_array( 'noindex', $robots, true );
-	}
-
-	/**
-	 * SEOPress per-post noindex.
-	 *
-	 * Note the deliberately counter-intuitive comparison: SEOPress stores
-	 * `_seopress_robots_index = 'yes'` to mean "noindex is ENABLED" (the meta
-	 * key reads like "index" but the `yes` value turns indexing OFF). So `'yes'`
-	 * is exactly the value that makes a post ineligible.
-	 *
-	 * @param int $post_id Post ID.
-	 */
-	private function has_seopress_noindex( int $post_id ): bool {
-		return 'yes' === (string) get_post_meta( $post_id, '_seopress_robots_index', true );
-	}
-
-	/**
-	 * All in One SEO per-post noindex. AIOSEO stores robots settings in its own
-	 * table, so we read through its model when the plugin is active.
-	 *
-	 * @param int $post_id Post ID.
-	 */
-	private function has_aioseo_noindex( int $post_id ): bool {
-		if ( ! function_exists( 'aioseo' ) || ! class_exists( '\AIOSEO\Plugin\Common\Models\Post' ) ) {
-			return false;
-		}
-
-		try {
-			$aioseo_post = \AIOSEO\Plugin\Common\Models\Post::getPost( $post_id );
-			if ( ! is_object( $aioseo_post ) ) {
-				return false;
-			}
-			// `robots_default = false` means custom robots are in effect.
-			if ( isset( $aioseo_post->robots_default ) && $aioseo_post->robots_default ) {
-				return false;
-			}
-			return ! empty( $aioseo_post->robots_noindex );
-		} catch ( \Throwable $e ) {
-			return false;
-		}
 	}
 }

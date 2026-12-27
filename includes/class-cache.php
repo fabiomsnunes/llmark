@@ -74,8 +74,10 @@ final class Cache {
 		add_action( 'delete_term', array( $this, 'purge_all' ) );
 		add_action( 'update_option_' . Options::OPTION_KEY, array( $this, 'purge_all' ) );
 
-		// Yoast SEO's per-type noindex decides which entries llms.txt lists.
-		add_action( 'update_option_wpseo_titles', array( $this, 'purge_all' ) );
+		// The SEO plugin's noindex settings decide which entries llms.txt lists.
+		foreach ( Seo_Noindex::SETTINGS_OPTIONS as $option_name ) {
+			add_action( 'update_option_' . $option_name, array( $this, 'purge_all' ) );
+		}
 
 		// Page builders save content to post meta, often without touching the post.
 		add_action( 'added_post_meta', array( $this, 'purge_on_builder_meta' ), 10, 3 );

@@ -213,9 +213,14 @@ final class Router {
 		if ( $post_id <= 0 && null !== $url ) {
 			$post_id = $this->posts_page_for( $url );
 		}
-		$post = $post_id > 0 ? get_post( $post_id ) : null;
+		$post = $post_id > 0 && ! $this->is_shop_page( $post_id ) ? get_post( $post_id ) : null;
 		if ( ! $post instanceof WP_Post ) {
-			return array( 'error' => '404' );
+			$archive_vars = null !== $url ? $this->archive_vars_for( (string) $query_vars[ self::QUERY_VAR_MD ] ) : null;
+			if ( null === $archive_vars ) {
+				return array( 'error' => '404' );
+			}
+			$this->is_md_route = true;
+			return $archive_vars;
 		}
 
 		$this->is_md_route = true;
@@ -224,6 +229,47 @@ final class Router {
 			$query['paged'] = $paged;
 		}
 		return $query;
+	}
+
+	/**
+	 * Query vars of the term or post type archive a path names, or null. Runs
+	 * the path through the site's own rewrite rules, so custom bases, nested
+	 * terms, pages and language folders resolve as they do for the HTML page.
+	 *
+	 * @param string $path Requested path without the `.md` suffix.
+	 * @return array<string,mixed>|null
+	 */
+	private function archive_vars_for( string $path ): ?array {
+		global $wp_rewrite;
+
+		$taxonomy_vars = array_filter( wp_list_pluck( get_taxonomies( array( 'publicly_queryable' => true ), 'objects' ), 'query_var' ) );
+		$path          = trim( $path, '/' );
+
+		foreach ( (array) $wp_rewrite->wp_rewrite_rules() as $pattern => $query ) {
+			if ( 1 !== preg_match( "#^$pattern#", $path, $matches ) && 1 !== preg_match( "#^$pattern#", rawurldecode( $path ), $matches ) ) {
+				continue;
+			}
+
+			$query = (string) preg_replace( '!^.+\?!', '', $query );
+			parse_str( (string) \WP_MatchesMapRegex::apply( $query, $matches ), $vars );
+			$vars = array_filter( $vars, static fn ( $value ) => '' !== $value );
+
+			$archive_keys = array_merge( $taxonomy_vars, array( 'post_type' ) );
+			$allowed_keys = array_merge( $archive_keys, array( 'paged', 'lang' ) );
+			if ( array() !== array_intersect( $archive_keys, array_keys( $vars ) ) && array() === array_diff( array_keys( $vars ), $allowed_keys ) ) {
+				return $vars;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a post is WooCommerce's shop page, which shows the product archive.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	private function is_shop_page( int $post_id ): bool {
+		return function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) === $post_id;
 	}
 
 	/**
@@ -304,7 +350,7 @@ final class Router {
 		$post     = get_queried_object();
 		$servable = is_singular() && $post instanceof WP_Post
 			? $this->eligibility->is_eligible( $post )
-			: is_home() && $this->options->archives_enabled();
+			: $this->is_archive_servable();
 		if ( ! $servable ) {
 			$this->not_found();
 			return;
@@ -320,7 +366,7 @@ final class Router {
 	 */
 	public function maybe_serve_markdown(): void {
 		if ( $this->is_md_route ) {
-			// Only servable `.md` requests still are singular or home here.
+			// Only servable `.md` requests are still not a 404 here.
 			if ( ! is_404() ) {
 				$this->redirect_trailing_slash();
 			}
@@ -328,7 +374,7 @@ final class Router {
 			$post = get_queried_object();
 			if ( is_singular() && $post instanceof WP_Post ) {
 				$this->maybe_serve( $post, true );
-			} elseif ( is_home() && $this->options->archives_enabled() ) {
+			} elseif ( $this->is_archive_servable() ) {
 				$this->serve_archive();
 			} else {
 				$this->not_found();
@@ -393,7 +439,7 @@ final class Router {
 	 * `?output_format=md` or Accept negotiation.
 	 */
 	private function maybe_serve_archive(): void {
-		if ( ! $this->options->archives_enabled() || ! $this->is_archive_context() ) {
+		if ( ! $this->is_archive_servable() ) {
 			return;
 		}
 
@@ -423,15 +469,17 @@ final class Router {
 	}
 
 	/**
-	 * Whether the current request is a renderable archive (not search/feed/404).
+	 * Whether the current request is an archive that may be served as Markdown
+	 * (never search, feeds or 404).
 	 */
-	private function is_archive_context(): bool {
-		if ( is_search() || is_feed() || is_404() ) {
+	private function is_archive_servable(): bool {
+		if ( ! $this->options->archives_enabled() || is_search() || is_feed() || is_404() ) {
 			return false;
 		}
-
-		return is_home() || is_archive() || is_post_type_archive()
-			|| is_category() || is_tag() || is_tax() || is_author();
+		if ( is_category() || is_tag() || is_tax() || is_post_type_archive() ) {
+			return $this->eligibility->is_archive_eligible( get_queried_object() );
+		}
+		return is_home() || is_archive();
 	}
 
 	/**

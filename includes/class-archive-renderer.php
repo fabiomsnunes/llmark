@@ -121,6 +121,20 @@ final class Archive_Renderer {
 	}
 
 	/**
+	 * Markdown URL of a page of this archive: `.md` for terms and post types,
+	 * `?output_format=md` for the listings that have no `.md` route.
+	 *
+	 * @param int $page Page number.
+	 */
+	public function markdown_url( int $page = 1 ): string {
+		$object   = get_queried_object();
+		$html_url = $page > 1 ? $this->page_url( $page ) : $this->canonical_url();
+		return $object instanceof WP_Term || $object instanceof WP_Post_Type
+			? Links::markdown_url( $html_url )
+			: add_query_arg( 'output_format', 'md', $html_url );
+	}
+
+	/**
 	 * HTML URL of a page of this archive, built from the canonical URL rather
 	 * than the request, so a `.md` request still links to a real page.
 	 *
@@ -223,7 +237,7 @@ final class Archive_Renderer {
 	 */
 	private function body( WP_Query $query, string $title, array $item_lines, int $current_page, int $total_pages ): string {
 		$next = $current_page < $total_pages
-			? '[Next page](' . add_query_arg( 'output_format', 'md', $this->page_url( $current_page + 1 ) ) . ')'
+			? '[Next page](' . $this->markdown_url( $current_page + 1 ) . ')'
 			: '';
 
 		return Sections::join(
@@ -257,7 +271,7 @@ final class Archive_Renderer {
 			'type'          => 'archive',
 			'title'         => $title,
 			'url'           => $canonical,
-			'markdown_url'  => add_query_arg( 'output_format', 'md', $canonical ),
+			'markdown_url'  => $this->markdown_url( $current_page ),
 			'taxonomy'      => $object instanceof WP_Term ? $object->taxonomy : null,
 			'term'          => $object instanceof WP_Term ? $object->name : null,
 			'language'      => str_replace( '_', '-', get_locale() ),

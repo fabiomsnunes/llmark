@@ -322,7 +322,7 @@ final class WooCommerceTest extends TestCase {
 	public function test_product_list_item(): void {
 		$md = $this->renderer()->product_list_item( $this->simple_product() );
 
-		$this->assertStringContainsString( '- [Cool Hoodie](https://example.com/product/cool-hoodie/)', $md );
+		$this->assertStringContainsString( '- [Cool Hoodie](https://example.com/product/cool-hoodie.md)', $md );
 		$this->assertStringContainsString( '€10.00', $md );
 		$this->assertStringContainsString( 'A cozy hoodie.', $md );
 	}
