@@ -170,6 +170,30 @@ final class RouterPathTest extends TestCase {
 	}
 
 	/**
+	 * @dataProvider trailing_slash_cases
+	 */
+	public function test_trailing_slash_is_removed_on_the_same_site( string $request_uri, ?string $expected ): void {
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		$method = new ReflectionMethod( Router::class, 'without_trailing_slash' );
+		$method->setAccessible( true );
+		$this->assertSame( $expected, $method->invoke( $this->router(), $request_uri ) );
+	}
+
+	/**
+	 * @return array<string,array{0:string,1:string|null}>
+	 */
+	public static function trailing_slash_cases(): array {
+		return array(
+			'trailing slash'      => array( '/product/x.md/', 'https://example.test/product/x.md' ),
+			'query string kept'   => array( '/x.md/?a=1&b=x%20y', 'https://example.test/x.md?a=1&b=x%20y' ),
+			'repeated slashes'    => array( '/x.md//', 'https://example.test/x.md' ),
+			'another host'        => array( '//evil.test/x.md/', 'https://example.test/evil.test/x.md' ),
+			'already without it'  => array( '/x.md', null ),
+			'slash in query only' => array( '/x.md?next=/y.md/', null ),
+		);
+	}
+
+	/**
 	 * Invoke Router::validate_path() regardless of visibility.
 	 *
 	 * @param string $path Candidate path.
