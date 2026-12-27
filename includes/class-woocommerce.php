@@ -326,31 +326,32 @@ class WooCommerce {
 	 */
 	private function frontmatter_data( WP_Post $post, $product, string $body, int $word_count ): array {
 		$data = array(
-			'type'           => 'product',
-			'title'          => get_the_title( $post ),
-			'url'            => get_permalink( $post ),
-			'markdown_url'   => $this->markdown_url( $post ),
-			'sku'            => $this->non_empty( (string) $product->get_sku() ),
-			'product_type'   => $this->non_empty( (string) $product->get_type() ),
-			'price'          => $this->non_empty( (string) $product->get_price() ),
-			'regular_price'  => $this->non_empty( (string) $product->get_regular_price() ),
-			'sale_price'     => $this->non_empty( (string) $product->get_sale_price() ),
-			'on_sale'        => (bool) $product->is_on_sale(),
-			'currency'       => $this->non_empty( (string) get_woocommerce_currency() ),
-			'stock_status'   => $this->non_empty( (string) $product->get_stock_status() ),
-			'stock_quantity' => $this->stock_quantity( $product ),
-			'categories'     => $this->term_names( $product, 'get_category_ids', 'product_cat' ),
-			'tags'           => $this->term_names( $product, 'get_tag_ids', 'product_tag' ),
-			'attributes'     => $this->attributes( $product ),
-			'weight'         => $this->weight( $product ),
-			'dimensions'     => $this->dimensions( $product ),
-			'images'         => $this->images( $product ),
-			'slug'           => $this->non_empty( $post->post_name ),
-			'published'      => Format::iso_date( $post->post_date_gmt ),
-			'modified'       => Format::iso_date( $post->post_modified_gmt ),
-			'language'       => str_replace( '_', '-', get_locale() ),
-			'word_count'     => $word_count,
-			'tokens'         => Headers::estimate_tokens( $body ),
+			'type'               => 'product',
+			'title'              => get_the_title( $post ),
+			'url'                => get_permalink( $post ),
+			'markdown_url'       => $this->markdown_url( $post ),
+			'sku'                => $this->non_empty( (string) $product->get_sku() ),
+			'product_type'       => $this->non_empty( (string) $product->get_type() ),
+			'price'              => $this->non_empty( (string) $product->get_price() ),
+			'regular_price'      => $this->non_empty( (string) $product->get_regular_price() ),
+			'sale_price'         => $this->non_empty( (string) $product->get_sale_price() ),
+			'on_sale'            => (bool) $product->is_on_sale(),
+			'currency'           => $this->non_empty( (string) get_woocommerce_currency() ),
+			'prices_include_tax' => $this->prices_include_tax(),
+			'stock_status'       => $this->non_empty( (string) $product->get_stock_status() ),
+			'stock_quantity'     => $this->stock_quantity( $product ),
+			'categories'         => $this->term_names( $product, 'get_category_ids', 'product_cat' ),
+			'tags'               => $this->term_names( $product, 'get_tag_ids', 'product_tag' ),
+			'attributes'         => $this->attributes( $product ),
+			'weight'             => $this->weight( $product ),
+			'dimensions'         => $this->dimensions( $product ),
+			'images'             => $this->images( $product ),
+			'slug'               => $this->non_empty( $post->post_name ),
+			'published'          => Format::iso_date( $post->post_date_gmt ),
+			'modified'           => Format::iso_date( $post->post_modified_gmt ),
+			'language'           => str_replace( '_', '-', get_locale() ),
+			'word_count'         => $word_count,
+			'tokens'             => Headers::estimate_tokens( $body ),
 		);
 
 		/**
@@ -370,6 +371,14 @@ class WooCommerce {
 	 */
 	private function markdown_url( WP_Post $post ): string {
 		return Links::markdown_url( (string) get_permalink( $post ) );
+	}
+
+	/**
+	 * Whether the stored prices include tax, or null when the store has taxes
+	 * turned off and the question does not apply.
+	 */
+	private function prices_include_tax(): ?bool {
+		return wc_tax_enabled() ? wc_prices_include_tax() : null;
 	}
 
 	/**
