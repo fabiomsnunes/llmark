@@ -28,6 +28,7 @@ define( 'LLMark\\PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LLMark\\PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
 require_once PLUGIN_DIR . 'includes/autoload.php';
+require_once PLUGIN_DIR . 'includes/functions.php';
 
 register_activation_hook( __FILE__, array( Plugin::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( Plugin::class, 'deactivate' ) );
