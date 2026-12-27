@@ -327,6 +327,14 @@ final class WooCommerceTest extends TestCase {
 		$this->assertStringContainsString( 'A cozy hoodie.', $md );
 	}
 
+	public function test_variable_list_item_uses_the_stored_prices(): void {
+		$product = $this->simple_product( array( 'get_type' => 'variable' ) );
+		$product->shouldReceive( 'get_variation_price' )->with( 'min', false )->andReturn( '10.00' );
+		$product->shouldReceive( 'get_variation_price' )->with( 'max', false )->andReturn( '12.00' );
+
+		$this->assertStringContainsString( '€10.00 – €12.00', $this->renderer()->product_list_item( $product ) );
+	}
+
 	/**
 	 * Minimal `wp_strip_all_tags` polyfill for the test environment.
 	 *

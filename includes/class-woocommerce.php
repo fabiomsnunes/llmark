@@ -548,14 +548,15 @@ class WooCommerce {
 	 * A clean, single-line price for an archive listing, read from the data
 	 * layer rather than `get_price_html()` — the latter carries HTML entities
 	 * and visually-hidden "Original price was…/Current price is…" text that turn
-	 * to noise once stripped. Variable products show a min–max range.
+	 * to noise once stripped. Variable products show a min–max range, on the same
+	 * tax basis as every other price: the one the store enters them with.
 	 *
 	 * @param mixed $product Product object.
 	 */
 	private function price_text( $product ): string {
 		if ( 'variable' === $product->get_type() ) {
-			$min = (string) $product->get_variation_price( 'min', true );
-			$max = (string) $product->get_variation_price( 'max', true );
+			$min = (string) $product->get_variation_price( 'min', false );
+			$max = (string) $product->get_variation_price( 'max', false );
 			if ( '' === $min ) {
 				return '';
 			}
