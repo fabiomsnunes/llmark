@@ -70,6 +70,13 @@ final class RouterPathTest extends TestCase {
 		return $post;
 	}
 
+	public function test_markdown_is_served_after_access_restrictions(): void {
+		$router = $this->router();
+		$router->register();
+
+		$this->assertSame( PHP_INT_MAX, has_action( 'template_redirect', array( $router, 'maybe_serve_markdown' ) ) );
+	}
+
 	public function test_requests_without_md_path_are_untouched(): void {
 		$vars = array( 'pagename' => 'about' );
 		$this->assertSame( $vars, $this->router()->resolve_md_route( $vars ) );
