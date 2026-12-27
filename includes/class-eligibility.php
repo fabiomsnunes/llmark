@@ -7,8 +7,8 @@
  * Two layers:
  *  - Visibility (hard): public post type, publicly viewable status, not
  *    password-protected, not excluded per-post.
- *  - Indexability (soft, toggleable): site-wide discourage-search plus the
- *    per-post `noindex` meta of the major SEO plugins.
+ *  - Indexability (soft, toggleable): site-wide discourage-search, the
+ *    per-post `noindex` meta of the major SEO plugins and Yoast's per-type one.
  *
  * @package LLMark
  */
@@ -99,7 +99,7 @@ final class Eligibility {
 
 	/**
 	 * Soft indexability gate. Honours the site-wide "discourage search" option
-	 * and the per-post `noindex` meta of Yoast, Rank Math, SEOPress and AIOSEO.
+	 * and the `noindex` settings of Yoast, Rank Math, SEOPress and AIOSEO.
 	 *
 	 * @param WP_Post $post Post.
 	 */
@@ -109,7 +109,7 @@ final class Eligibility {
 		}
 
 		$noindexed = $this->is_site_discouraged()
-			|| $this->has_yoast_noindex( $post->ID )
+			|| $this->has_yoast_noindex( $post )
 			|| $this->has_rank_math_noindex( $post->ID )
 			|| $this->has_seopress_noindex( $post->ID )
 			|| $this->has_aioseo_noindex( $post->ID );
@@ -131,12 +131,20 @@ final class Eligibility {
 	}
 
 	/**
-	 * Yoast SEO per-post noindex (`1` = noindex).
+	 * Yoast SEO noindex: the post's own choice (`1` = noindex, `2` = index),
+	 * otherwise the "Show in search results" setting of its post type.
 	 *
-	 * @param int $post_id Post ID.
+	 * @param WP_Post $post Post.
 	 */
-	private function has_yoast_noindex( int $post_id ): bool {
-		return '1' === (string) get_post_meta( $post_id, '_yoast_wpseo_meta-robots-noindex', true );
+	private function has_yoast_noindex( WP_Post $post ): bool {
+		$post_setting = (string) get_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', true );
+		if ( '1' === $post_setting ) {
+			return true;
+		}
+		if ( '2' === $post_setting || ! class_exists( '\WPSEO_Options' ) ) {
+			return false;
+		}
+		return (bool) \WPSEO_Options::get( 'noindex-' . $post->post_type, false );
 	}
 
 	/**

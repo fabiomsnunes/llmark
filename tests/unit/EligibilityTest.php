@@ -118,6 +118,33 @@ final class EligibilityTest extends TestCase {
 		$this->assertFalse( $this->eligibility()->is_eligible( 7 ) );
 	}
 
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @dataProvider yoast_type_noindex_cases
+	 */
+	public function test_yoast_post_type_noindex( string $post_setting, bool $type_noindexed, bool $expected ): void {
+		require_once dirname( __DIR__ ) . '/stubs/wpseo-options.php';
+		\WPSEO_Options::$values = array( 'noindex-page' => $type_noindexed );
+		Functions\when( 'get_post_meta' )->alias(
+			static fn ( int $id, string $key, bool $single ) => '_yoast_wpseo_meta-robots-noindex' === $key ? $post_setting : ''
+		);
+		$this->make_post( 'page' );
+		$this->assertSame( $expected, $this->eligibility()->is_eligible( 7 ) );
+	}
+
+	/**
+	 * @return array<string,array{0:string,1:bool,2:bool}>
+	 */
+	public static function yoast_type_noindex_cases(): array {
+		return array(
+			'type noindexed, post on default'      => array( '', true, false ),
+			'type noindexed, post forced to index' => array( '2', true, true ),
+			'type indexed, post on default'        => array( '0', false, true ),
+			'type indexed, post noindexed'         => array( '1', false, false ),
+		);
+	}
+
 	public function test_rank_math_noindex_blocks(): void {
 		Functions\when( 'get_post_meta' )->alias(
 			static fn ( int $id, string $key, bool $single ) => 'rank_math_robots' === $key ? array( 'noindex' ) : ''
