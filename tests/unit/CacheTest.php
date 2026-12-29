@@ -70,6 +70,7 @@ final class CacheTest extends TestCase {
 			}
 		);
 		Functions\when( 'get_transient' )->justReturn( false );
+		Functions\when( 'get_query_var' )->justReturn( '' );
 		Functions\when( 'wp_unslash' )->returnArg( 1 );
 		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
 		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/about/' );
@@ -170,6 +171,15 @@ final class CacheTest extends TestCase {
 				false,
 			),
 		);
+	}
+
+	public function test_later_pages_of_a_split_post_are_not_cached(): void {
+		$this->use_stored_transients();
+		Functions\when( 'get_query_var' )->justReturn( 2 );
+		$this->cache()->set( $this->post(), array( 'markdown' => 'page two' ) );
+
+		Functions\when( 'get_query_var' )->justReturn( '' );
+		$this->assertNull( $this->cache()->get( $this->post() ) );
 	}
 
 	public function test_miss_returns_null(): void {

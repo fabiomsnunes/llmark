@@ -161,6 +161,9 @@ final class Cache {
 	 * @param WP_Post $post Post.
 	 */
 	private function is_enabled( WP_Post $post ): bool {
+		// Posts split with page breaks: the entry holds the first page.
+		$is_first_page = (int) get_query_var( 'page' ) <= 1;
+
 		/**
 		 * Filter whether the Markdown of a post is cached. Return false for a
 		 * request or a post type whose output changes from visitor to visitor.
@@ -171,7 +174,7 @@ final class Cache {
 		 * @param bool    $enabled Whether to use the cache.
 		 * @param WP_Post $post    Post.
 		 */
-		return (bool) apply_filters( 'llmark_cache_enabled', $this->is_anonymous_request( $post ), $post );
+		return (bool) apply_filters( 'llmark_cache_enabled', $is_first_page && $this->is_anonymous_request( $post ), $post );
 	}
 
 	/**
