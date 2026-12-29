@@ -91,6 +91,7 @@ final class Cache {
 		add_action( 'woocommerce_delete_product', array( $this, 'purge_product' ) );
 		add_action( 'woocommerce_update_product_variation', array( $this, 'purge_product' ) );
 		add_action( 'woocommerce_updated_product_stock', array( $this, 'purge_product' ) );
+		add_action( 'woocommerce_attribute_updated', array( $this, 'purge_all' ) );
 		add_action( 'update_option_woocommerce_calc_taxes', array( $this, 'purge_all' ) );
 		add_action( 'update_option_woocommerce_prices_include_tax', array( $this, 'purge_all' ) );
 	}

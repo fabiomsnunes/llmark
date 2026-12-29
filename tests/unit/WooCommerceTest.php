@@ -68,8 +68,10 @@ final class WooCommerceTest extends TestCase {
 			}
 		);
 		Functions\when( 'apply_filters' )->returnArg( 2 );
+		Functions\when( '__' )->returnArg( 1 );
 		Functions\when( 'setup_postdata' )->justReturn( true );
 		Functions\when( 'wp_reset_postdata' )->justReturn( null );
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
 		Functions\when( 'do_shortcode' )->alias( static fn ( $text ) => str_replace( '[care]', 'Wash cold.', (string) $text ) );
 		Functions\when( 'strip_shortcodes' )->alias( static fn ( $text ) => str_replace( '[care]', '', (string) $text ) );
 	}
@@ -296,6 +298,46 @@ final class WooCommerceTest extends TestCase {
 		$this->assertStringContainsString( '| M | HOOD-1-M | 10.00 | instock |', $md );
 		$this->assertStringContainsString( '| L | HOOD-1-L | 12.00 | outofstock |', $md );
 		$this->assertStringContainsString( 'product_type: variable', $md );
+	}
+
+	public function test_variations_table_shows_names_not_slugs(): void {
+		Functions\when( 'get_term' )->justReturn( null );
+		Functions\when( 'is_wp_error' )->justReturn( false );
+		Functions\when( 'taxonomy_exists' )->alias( static fn ( $name ) => 'pa_colour' === $name );
+		Functions\when( 'wc_attribute_label' )->alias(
+			static fn ( $name, $product = '' ) => '' === $product ? $name : array(
+				'pa_colour' => 'Côr',
+				'size-cm'   => 'Size (cm)',
+			)[ $name ]
+		);
+		$term       = Mockery::mock( \WP_Term::class );
+		$term->name = 'Dark blue';
+		Functions\when( 'get_term_by' )->alias( static fn ( $field, $slug ) => 'dark-blue' === $slug ? $term : false );
+
+		$variations = array();
+		foreach ( array( 'dark-blue', 'deleted-term', '' ) as $colour ) {
+			$variation = Mockery::mock();
+			$variation->shouldReceive( 'get_attributes' )->andReturn(
+				array(
+					'pa_colour' => $colour,
+					'size-cm'   => '10 x 20',
+				)
+			);
+			$variation->shouldReceive( 'get_sku' )->andReturn( 'S' );
+			$variation->shouldReceive( 'get_price' )->andReturn( '10' );
+			$variation->shouldReceive( 'get_stock_status' )->andReturn( 'instock' );
+			$variations[] = $variation;
+		}
+		$product = $this->simple_product( array( 'get_type' => 'variable' ) );
+		$product->shouldReceive( 'get_available_variations' )->andReturn( $variations );
+		Functions\when( 'wc_get_product' )->justReturn( $product );
+
+		$md = $this->renderer()->render_product( $this->post() )['markdown'];
+
+		$this->assertStringContainsString( '| Côr | Size (cm) | SKU |', $md );
+		$this->assertStringContainsString( '| Dark blue | 10 x 20 |', $md );
+		$this->assertStringContainsString( '| deleted-term | 10 x 20 |', $md );
+		$this->assertStringContainsString( '|  | 10 x 20 |', $md );
 	}
 
 	public function test_description_goes_through_the_content(): void {
