@@ -68,6 +68,10 @@ final class WooCommerceTest extends TestCase {
 			}
 		);
 		Functions\when( 'apply_filters' )->returnArg( 2 );
+		Functions\when( 'setup_postdata' )->justReturn( true );
+		Functions\when( 'wp_reset_postdata' )->justReturn( null );
+		Functions\when( 'do_shortcode' )->alias( static fn ( $text ) => str_replace( '[care]', 'Wash cold.', (string) $text ) );
+		Functions\when( 'strip_shortcodes' )->alias( static fn ( $text ) => str_replace( '[care]', '', (string) $text ) );
 	}
 
 	protected function tearDown(): void {
@@ -292,6 +296,27 @@ final class WooCommerceTest extends TestCase {
 		$this->assertStringContainsString( '| M | HOOD-1-M | 10.00 | instock |', $md );
 		$this->assertStringContainsString( '| L | HOOD-1-L | 12.00 | outofstock |', $md );
 		$this->assertStringContainsString( 'product_type: variable', $md );
+	}
+
+	public function test_description_goes_through_the_content(): void {
+		Functions\when( 'get_term' )->justReturn( null );
+		Functions\when( 'is_wp_error' )->justReturn( false );
+		Functions\when( 'apply_filters' )->alias(
+			static fn ( $hook, $value ) => 'the_content' === $hook ? '<p>First.</p><p>Second expanded.</p>' : $value
+		);
+		Functions\when( 'wc_get_product' )->justReturn(
+			$this->simple_product(
+				array(
+					'get_description'       => "First.\n\nSecond [care].",
+					'get_short_description' => 'Cozy. [care]',
+				)
+			)
+		);
+
+		$md = $this->renderer()->render_product( $this->post() )['markdown'];
+
+		$this->assertStringContainsString( "First.\n\nSecond expanded.", $md );
+		$this->assertStringContainsString( '> Cozy. Wash cold.', $md );
 	}
 
 	public function test_fallback_when_product_unavailable(): void {

@@ -105,7 +105,7 @@ class WooCommerce {
 			return $this->minimal( $post );
 		}
 
-		$description_html = (string) $product->get_description();
+		$description_html = $this->rendered_description( $post, $product );
 		$body             = $this->body( $post, $product, $description_html );
 		$word_count       = Format::word_count( $body );
 
@@ -127,6 +127,31 @@ class WooCommerce {
 	}
 
 	/**
+	 * The long description as the product page shows it: through `the_content`,
+	 * so paragraphs, blocks and shortcodes expand.
+	 *
+	 * @param WP_Post $post    Product post.
+	 * @param mixed   $product Product object.
+	 */
+	private function rendered_description( WP_Post $post, $product ): string {
+		$description = (string) $product->get_description();
+		if ( '' === trim( $description ) ) {
+			return '';
+		}
+
+		$previous        = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored below.
+		setup_postdata( $post );
+
+		$html = apply_filters( 'the_content', $description ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's own filter.
+
+		wp_reset_postdata();
+		$GLOBALS['post'] = $previous; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring prior value.
+
+		return is_string( $html ) ? $html : '';
+	}
+
+	/**
 	 * A single archive line for a product, reusable by archive rendering.
 	 *
 	 * @param mixed $product WooCommerce product object.
@@ -142,7 +167,7 @@ class WooCommerce {
 			$line .= ' — ' . $price;
 		}
 
-		$excerpt = trim( wp_strip_all_tags( (string) $product->get_short_description() ) );
+		$excerpt = trim( wp_strip_all_tags( strip_shortcodes( (string) $product->get_short_description() ) ) );
 		if ( '' !== $excerpt ) {
 			$line .= ' — ' . $this->collapse_whitespace( $excerpt );
 		}
@@ -189,7 +214,7 @@ class WooCommerce {
 	 */
 	private function body( WP_Post $post, $product, string $description_html ): string {
 		$title = trim( wp_strip_all_tags( get_the_title( $post ) ) );
-		$short = trim( wp_strip_all_tags( (string) $product->get_short_description() ) );
+		$short = trim( wp_strip_all_tags( do_shortcode( (string) $product->get_short_description() ) ) );
 		$table = 'variable' === $product->get_type() ? $this->variations_table( $product ) : '';
 
 		return Sections::join(
