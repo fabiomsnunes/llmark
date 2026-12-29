@@ -37,7 +37,14 @@ if ( ! function_exists( 'llmark_get_markdown_url' ) ) {
 		}
 
 		$post = get_post( $source instanceof WP_Post ? $source : (int) $source );
-		if ( ! $post instanceof WP_Post || ! LLMark\Plugin::instance()->eligibility()->is_eligible( $post ) ) {
+		if ( ! $post instanceof WP_Post ) {
+			return '';
+		}
+
+		// The shop page is served as the product archive.
+		$eligibility = LLMark\Plugin::instance()->eligibility();
+		$is_shop     = function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) === $post->ID;
+		if ( ! ( $is_shop ? $eligibility->is_archive_eligible( get_post_type_object( 'product' ) ) : $eligibility->is_eligible( $post ) ) ) {
 			return '';
 		}
 		return LLMark\Links::markdown_url( (string) get_permalink( $post ) );

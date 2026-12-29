@@ -94,7 +94,7 @@ final class Discovery {
 	 */
 	private function markdown_url_for_current(): string {
 		if ( is_category() || is_tag() || is_tax() || is_post_type_archive() ) {
-			return $this->eligibility->is_archive_eligible( get_queried_object() )
+			return $this->eligibility->is_archive_eligible( $this->archive_renderer->queried_archive() )
 				? $this->archive_renderer->markdown_url( max( 1, (int) get_query_var( 'paged' ) ) )
 				: '';
 		}
