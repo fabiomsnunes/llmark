@@ -28,7 +28,7 @@ The wp.org distribution is **not** this git repo. Releases go out over **SVN**, 
 ### Release gotchas
 
 - The live plugin page renders from the readme.txt of the **stable tag** dir — a readme/metadata fix must be committed to **both** `trunk/` and `tags/<stable>/`.
-- The Live Preview blueprint must install via `"resource": "wordpress.org/plugins"` + `"slug": "llmark"`. A `github-proxy.com` URL points at the **private** GitHub repo and triggers a GitHub login wall.
+- The Live Preview blueprint must install via `"resource": "wordpress.org/plugins"` + `"slug": "llmark"`. A `github-proxy.com` URL installs from the GitHub repo instead of the released version.
 - Keep screenshot captions in readme.txt **ASCII-only**. wp.org wraps glyphs like `→` in a `<span>` that gets reused inside the img `alt` attribute, breaking the markup. Use plain separators (`>`, words) instead.
 
 > SVN commits are outward-facing and public. Confirm with Fábio before committing, same as the Cloudflare write rule.
