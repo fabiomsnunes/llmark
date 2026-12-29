@@ -10,6 +10,9 @@
  * One entry per post holds its render in every locale. A purge has to clear
  * them all: a sale on the French shop changes the stock the English page shows.
  *
+ * The entry is the same for every visitor, so only requests that carry nothing
+ * of the visitor's own read it or write to it.
+ *
  * @package LLMark
  */
 
@@ -163,11 +166,37 @@ final class Cache {
 		 * request or a post type whose output changes from visitor to visitor.
 		 *
 		 * @since 1.1.0
+		 * @since 1.1.1 False by default for requests with cookies or extra URL parameters.
 		 *
 		 * @param bool    $enabled Whether to use the cache.
 		 * @param WP_Post $post    Post.
 		 */
-		return (bool) apply_filters( 'llmark_cache_enabled', true, $post );
+		return (bool) apply_filters( 'llmark_cache_enabled', $this->is_anonymous_request( $post ), $post );
+	}
+
+	/**
+	 * Whether the request says nothing about who is asking: no cookies, form
+	 * data or URL parameters beyond the post's own address. A shortcode or a
+	 * block may print any of them. Pages marked with `DONOTCACHEPAGE`, the
+	 * constant that page caches honour, are left out as well.
+	 *
+	 * @param WP_Post $post Requested post.
+	 */
+	private function is_anonymous_request( WP_Post $post ): bool {
+		// phpcs:disable WordPress.Security.NonceVerification -- only checks what was sent; no value is used.
+		if ( array() !== $_COOKIE || array() !== $_POST || ( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE ) ) {
+			return false;
+		}
+
+		$parameters = wp_unslash( $_GET );
+		// phpcs:enable WordPress.Security.NonceVerification
+		if ( 'md' === ( $parameters['output_format'] ?? '' ) ) {
+			unset( $parameters['output_format'] );
+		}
+
+		// Plain permalinks and some translation plugins name the post in the query string.
+		parse_str( (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_QUERY ), $address );
+		return $parameters == $address; // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- same pairs in any order.
 	}
 
 	/**

@@ -70,9 +70,18 @@ final class CacheTest extends TestCase {
 			}
 		);
 		Functions\when( 'get_transient' )->justReturn( false );
+		Functions\when( 'wp_unslash' )->returnArg( 1 );
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/about/' );
+		$_COOKIE = array();
+		$_POST   = array();
+		$_GET    = array();
 	}
 
 	protected function tearDown(): void {
+		$_COOKIE = array();
+		$_POST   = array();
+		$_GET    = array();
 		Monkey\tearDown();
 		Mockery::close();
 		parent::tearDown();
@@ -96,6 +105,71 @@ final class CacheTest extends TestCase {
 		$this->captured_key = null;
 		$this->cache()->set( $post, array( 'markdown' => 'x' ) );
 		return (string) $this->captured_key;
+	}
+
+	/**
+	 * @dataProvider request_cases
+	 *
+	 * @param array<string,mixed> $cookies   Request cookies.
+	 * @param array<string,mixed> $form      Form data.
+	 * @param array<string,mixed> $query     URL parameters.
+	 * @param string              $permalink Permalink of the post.
+	 * @param bool                $expected  Whether the request may use the cache.
+	 */
+	public function test_only_anonymous_requests_use_the_cache( array $cookies, array $form, array $query, string $permalink, bool $expected ): void {
+		$this->use_stored_transients();
+		Functions\when( 'get_permalink' )->justReturn( $permalink );
+
+		$_COOKIE = $cookies;
+		$_POST   = $form;
+		$_GET    = $query;
+		$this->cache()->set( $this->post(), array( 'markdown' => 'visitor' ) );
+		$read = $this->cache()->get( $this->post() );
+
+		$this->assertSame( $expected ? array( 'markdown' => 'visitor' ) : null, $read );
+
+		// What the visitor saw never reaches the next, anonymous one.
+		$_COOKIE = array();
+		$_POST   = array();
+		parse_str( (string) parse_url( $permalink, PHP_URL_QUERY ), $_GET ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url, WordPress.Security.NonceVerification.Recommended
+		$this->assertSame( $expected ? array( 'markdown' => 'visitor' ) : null, $this->cache()->get( $this->post() ) );
+	}
+
+	/**
+	 * @return array<string,array{0:array<string,mixed>,1:array<string,mixed>,2:array<string,mixed>,3:string,4:bool}>
+	 */
+	public static function request_cases(): array {
+		$pretty = 'https://example.test/about/';
+		$plain  = 'https://example.test/?page_id=7&lang=fr';
+		return array(
+			'plain request'             => array( array(), array(), array(), $pretty, true ),
+			'output format'             => array( array(), array(), array( 'output_format' => 'md' ), $pretty, true ),
+			'cookie'                    => array( array( 'who' => 'alice' ), array(), array(), $pretty, false ),
+			'form data'                 => array( array(), array( 'who' => 'alice' ), array(), $pretty, false ),
+			'extra parameter'           => array( array(), array(), array( 'who' => 'alice' ), $pretty, false ),
+			'plain permalink'           => array(
+				array(),
+				array(),
+				array(
+					'output_format' => 'md',
+					'lang'          => 'fr',
+					'page_id'       => '7',
+				),
+				$plain,
+				true,
+			),
+			'plain permalink and extra' => array(
+				array(),
+				array(),
+				array(
+					'page_id' => '7',
+					'lang'    => 'fr',
+					'who'     => 'alice',
+				),
+				$plain,
+				false,
+			),
+		);
 	}
 
 	public function test_miss_returns_null(): void {
