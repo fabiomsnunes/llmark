@@ -165,7 +165,8 @@ class WooCommerce {
 
 		$price = $this->price_text( $product );
 		if ( '' !== $price ) {
-			$line .= ' — ' . $price;
+			$tax   = $this->tax_note( $product );
+			$line .= ' — ' . $price . ( '' !== $tax ? ' (' . $tax . ')' : '' );
 		}
 
 		$excerpt = trim( wp_strip_all_tags( strip_shortcodes( (string) $product->get_short_description() ) ) );
@@ -264,7 +265,9 @@ class WooCommerce {
 		}
 
 		$attribute_keys = $this->variation_attribute_keys( $variations );
-		$header         = array_merge( $this->attribute_labels( $attribute_keys, $product ), array( __( 'SKU', 'llmark' ), __( 'Price', 'llmark' ), __( 'Stock', 'llmark' ) ) );
+		$tax            = $this->tax_note( $product );
+		$price_label    = __( 'Price', 'llmark' ) . ( '' !== $tax ? ' (' . $tax . ')' : '' );
+		$header         = array_merge( $this->attribute_labels( $attribute_keys, $product ), array( __( 'SKU', 'llmark' ), $price_label, __( 'Stock', 'llmark' ) ) );
 
 		$rows = array();
 		foreach ( $variations as $variation ) {
@@ -417,6 +420,20 @@ class WooCommerce {
 	 */
 	private function prices_include_tax(): ?bool {
 		return wc_tax_enabled() ? wc_prices_include_tax() : null;
+	}
+
+	/**
+	 * Whether the prices of a product include tax, in words, or empty when it
+	 * is not taxed. Not WooCommerce's price suffix: that one describes the prices
+	 * as displayed, and these are the stored ones.
+	 *
+	 * @param mixed $product Product object.
+	 */
+	private function tax_note( $product ): string {
+		if ( ! $product->is_taxable() ) {
+			return '';
+		}
+		return wc_prices_include_tax() ? __( 'incl. tax', 'llmark' ) : __( 'excl. tax', 'llmark' );
 	}
 
 	/**

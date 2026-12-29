@@ -111,6 +111,7 @@ final class WooCommerceTest extends TestCase {
 			'get_regular_price'     => '25.00',
 			'get_sale_price'        => '10.00',
 			'is_on_sale'            => true,
+			'is_taxable'            => true,
 			'get_stock_status'      => 'instock',
 			'get_stock_quantity'    => 42,
 			'get_category_ids'      => array( 1, 2 ),
@@ -294,7 +295,7 @@ final class WooCommerceTest extends TestCase {
 		$md = $this->renderer()->render_product( $this->post() )['markdown'];
 
 		$this->assertStringContainsString( '## Variations', $md );
-		$this->assertStringContainsString( '| Size | SKU | Price | Stock |', $md );
+		$this->assertStringContainsString( '| Size | SKU | Price (excl. tax) | Stock |', $md );
 		$this->assertStringContainsString( '| M | HOOD-1-M | 10.00 | instock |', $md );
 		$this->assertStringContainsString( '| L | HOOD-1-L | 12.00 | outofstock |', $md );
 		$this->assertStringContainsString( 'product_type: variable', $md );
@@ -359,6 +360,35 @@ final class WooCommerceTest extends TestCase {
 
 		$this->assertStringContainsString( "First.\n\nSecond expanded.", $md );
 		$this->assertStringContainsString( '> Cozy. Wash cold.', $md );
+	}
+
+	/**
+	 * @dataProvider tax_note_cases
+	 */
+	public function test_list_prices_say_whether_they_include_tax( bool $taxable, bool $include_tax, string $expected ): void {
+		Functions\when( 'wc_prices_include_tax' )->justReturn( $include_tax );
+
+		$line = $this->renderer()->product_list_item(
+			$this->simple_product(
+				array(
+					'is_taxable'            => $taxable,
+					'get_short_description' => 'Cozy.[care]',
+				)
+			)
+		);
+
+		$this->assertStringEndsWith( $expected, $line );
+	}
+
+	/**
+	 * @return array<string,array{0:bool,1:bool,2:string}>
+	 */
+	public static function tax_note_cases(): array {
+		return array(
+			'entered with tax'    => array( true, true, '€10.00 (incl. tax) — Cozy.' ),
+			'entered without tax' => array( true, false, '€10.00 (excl. tax) — Cozy.' ),
+			'not taxed'           => array( false, false, '€10.00 — Cozy.' ),
+		);
 	}
 
 	public function test_fallback_when_product_unavailable(): void {
