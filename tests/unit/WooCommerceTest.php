@@ -68,6 +68,12 @@ final class WooCommerceTest extends TestCase {
 			}
 		);
 		Functions\when( 'apply_filters' )->returnArg( 2 );
+		Functions\when( '__' )->returnArg( 1 );
+		Functions\when( 'setup_postdata' )->justReturn( true );
+		Functions\when( 'wp_reset_postdata' )->justReturn( null );
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
+		Functions\when( 'do_shortcode' )->alias( static fn ( $text ) => str_replace( '[care]', 'Wash cold.', (string) $text ) );
+		Functions\when( 'strip_shortcodes' )->alias( static fn ( $text ) => str_replace( '[care]', '', (string) $text ) );
 	}
 
 	protected function tearDown(): void {
@@ -105,6 +111,7 @@ final class WooCommerceTest extends TestCase {
 			'get_regular_price'     => '25.00',
 			'get_sale_price'        => '10.00',
 			'is_on_sale'            => true,
+			'is_taxable'            => true,
 			'get_stock_status'      => 'instock',
 			'get_stock_quantity'    => 42,
 			'get_category_ids'      => array( 1, 2 ),
@@ -288,10 +295,100 @@ final class WooCommerceTest extends TestCase {
 		$md = $this->renderer()->render_product( $this->post() )['markdown'];
 
 		$this->assertStringContainsString( '## Variations', $md );
-		$this->assertStringContainsString( '| Size | SKU | Price | Stock |', $md );
+		$this->assertStringContainsString( '| Size | SKU | Price (excl. tax) | Stock |', $md );
 		$this->assertStringContainsString( '| M | HOOD-1-M | 10.00 | instock |', $md );
 		$this->assertStringContainsString( '| L | HOOD-1-L | 12.00 | outofstock |', $md );
 		$this->assertStringContainsString( 'product_type: variable', $md );
+	}
+
+	public function test_variations_table_shows_names_not_slugs(): void {
+		Functions\when( 'get_term' )->justReturn( null );
+		Functions\when( 'is_wp_error' )->justReturn( false );
+		Functions\when( 'taxonomy_exists' )->alias( static fn ( $name ) => 'pa_colour' === $name );
+		Functions\when( 'wc_attribute_label' )->alias(
+			static fn ( $name, $product = '' ) => '' === $product ? $name : array(
+				'pa_colour' => 'Côr',
+				'size-cm'   => 'Size (cm)',
+			)[ $name ]
+		);
+		$term       = Mockery::mock( \WP_Term::class );
+		$term->name = 'Dark blue';
+		Functions\when( 'get_term_by' )->alias( static fn ( $field, $slug ) => 'dark-blue' === $slug ? $term : false );
+
+		$variations = array();
+		foreach ( array( 'dark-blue', 'deleted-term', '' ) as $colour ) {
+			$variation = Mockery::mock();
+			$variation->shouldReceive( 'get_attributes' )->andReturn(
+				array(
+					'pa_colour' => $colour,
+					'size-cm'   => '10 x 20',
+				)
+			);
+			$variation->shouldReceive( 'get_sku' )->andReturn( 'S' );
+			$variation->shouldReceive( 'get_price' )->andReturn( '10' );
+			$variation->shouldReceive( 'get_stock_status' )->andReturn( 'instock' );
+			$variations[] = $variation;
+		}
+		$product = $this->simple_product( array( 'get_type' => 'variable' ) );
+		$product->shouldReceive( 'get_available_variations' )->andReturn( $variations );
+		Functions\when( 'wc_get_product' )->justReturn( $product );
+
+		$md = $this->renderer()->render_product( $this->post() )['markdown'];
+
+		$this->assertStringContainsString( '| Côr | Size (cm) | SKU |', $md );
+		$this->assertStringContainsString( '| Dark blue | 10 x 20 |', $md );
+		$this->assertStringContainsString( '| deleted-term | 10 x 20 |', $md );
+		$this->assertStringContainsString( '|  | 10 x 20 |', $md );
+	}
+
+	public function test_description_goes_through_the_content(): void {
+		Functions\when( 'get_term' )->justReturn( null );
+		Functions\when( 'is_wp_error' )->justReturn( false );
+		Functions\when( 'apply_filters' )->alias(
+			static fn ( $hook, $value ) => 'the_content' === $hook ? '<p>First.</p><p>Second expanded.</p>' : $value
+		);
+		Functions\when( 'wc_get_product' )->justReturn(
+			$this->simple_product(
+				array(
+					'get_description'       => "First.\n\nSecond [care].",
+					'get_short_description' => 'Cozy. [care]',
+				)
+			)
+		);
+
+		$md = $this->renderer()->render_product( $this->post() )['markdown'];
+
+		$this->assertStringContainsString( "First.\n\nSecond expanded.", $md );
+		$this->assertStringContainsString( '> Cozy. Wash cold.', $md );
+	}
+
+	/**
+	 * @dataProvider tax_note_cases
+	 */
+	public function test_list_prices_say_whether_they_include_tax( bool $taxable, bool $include_tax, string $expected ): void {
+		Functions\when( 'wc_prices_include_tax' )->justReturn( $include_tax );
+
+		$line = $this->renderer()->product_list_item(
+			$this->simple_product(
+				array(
+					'is_taxable'            => $taxable,
+					'get_short_description' => 'Cozy.[care]',
+				)
+			)
+		);
+
+		$this->assertStringEndsWith( $expected, $line );
+	}
+
+	/**
+	 * @return array<string,array{0:bool,1:bool,2:string}>
+	 */
+	public static function tax_note_cases(): array {
+		return array(
+			'entered with tax'    => array( true, true, '€10.00 (incl. tax) — Cozy.' ),
+			'entered without tax' => array( true, false, '€10.00 (excl. tax) — Cozy.' ),
+			'not taxed'           => array( false, false, '€10.00 — Cozy.' ),
+		);
 	}
 
 	public function test_fallback_when_product_unavailable(): void {

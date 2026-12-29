@@ -117,7 +117,7 @@ final class Eligibility {
 			return false;
 		}
 		return ! $this->options->respect_noindex()
-			|| ( ! $this->is_site_discouraged() && ! $this->seo->is_term_noindexed( $term ) );
+			|| ( ! $this->is_site_discouraged() && ! $this->seo->is_term_noindexed( $term ) && ! $this->is_view_noindexed( $term ) );
 	}
 
 	/**
@@ -136,7 +136,7 @@ final class Eligibility {
 			return false;
 		}
 		return ! $this->options->respect_noindex()
-			|| ( ! $this->is_site_discouraged() && ! $this->seo->is_post_type_archive_noindexed( $post_type->name ) );
+			|| ( ! $this->is_site_discouraged() && ! $this->seo->is_post_type_archive_noindexed( $post_type->name ) && ! $this->is_view_noindexed( $post_type ) );
 	}
 
 	/**
@@ -194,7 +194,7 @@ final class Eligibility {
 			return false;
 		}
 
-		$noindexed = $this->is_site_discouraged() || $this->seo->is_post_noindexed( $post );
+		$noindexed = $this->is_site_discouraged() || $this->seo->is_post_noindexed( $post ) || $this->is_view_noindexed( $post );
 
 		/**
 		 * Filter whether a post is considered noindexed (and therefore withheld).
@@ -203,6 +203,33 @@ final class Eligibility {
 		 * @param WP_Post $post      The post.
 		 */
 		return (bool) apply_filters( 'llmark_is_noindexed', $noindexed, $post );
+	}
+
+	/**
+	 * Whether code on the site sets the page being viewed to noindex with the
+	 * `wp_robots` filter. Such code asks which page is on screen, so the answer
+	 * only exists for the current one, never for the entries of a listing.
+	 *
+	 * @param WP_Post|WP_Term|WP_Post_Type $item Post, term or post type.
+	 */
+	private function is_view_noindexed( $item ): bool {
+		if ( 0 === did_action( 'wp' ) ) {
+			return false; // No query has run yet.
+		}
+
+		if ( $item instanceof WP_Post ) {
+			$is_viewed = is_singular() && get_queried_object_id() === $item->ID;
+		} elseif ( $item instanceof WP_Term ) {
+			$is_viewed = ( is_category() || is_tag() || is_tax() ) && get_queried_object_id() === $item->term_id;
+		} else {
+			$is_viewed = is_post_type_archive( $item->name );
+		}
+		if ( ! $is_viewed ) {
+			return false;
+		}
+
+		$robots = apply_filters( 'wp_robots', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's own filter.
+		return is_array( $robots ) && ! empty( $robots['noindex'] );
 	}
 
 	/**

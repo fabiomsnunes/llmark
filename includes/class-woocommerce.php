@@ -15,6 +15,7 @@ declare( strict_types=1 );
 namespace LLMark;
 
 use WP_Post;
+use WP_Term;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -105,7 +106,7 @@ class WooCommerce {
 			return $this->minimal( $post );
 		}
 
-		$description_html = (string) $product->get_description();
+		$description_html = $this->rendered_description( $post, $product );
 		$body             = $this->body( $post, $product, $description_html );
 		$word_count       = Format::word_count( $body );
 
@@ -127,6 +128,31 @@ class WooCommerce {
 	}
 
 	/**
+	 * The long description as the product page shows it: through `the_content`,
+	 * so paragraphs, blocks and shortcodes expand.
+	 *
+	 * @param WP_Post $post    Product post.
+	 * @param mixed   $product Product object.
+	 */
+	private function rendered_description( WP_Post $post, $product ): string {
+		$description = (string) $product->get_description();
+		if ( '' === trim( $description ) ) {
+			return '';
+		}
+
+		$previous        = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored below.
+		setup_postdata( $post );
+
+		$html = apply_filters( 'the_content', $description ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's own filter.
+
+		wp_reset_postdata();
+		$GLOBALS['post'] = $previous; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring prior value.
+
+		return is_string( $html ) ? $html : '';
+	}
+
+	/**
 	 * A single archive line for a product, reusable by archive rendering.
 	 *
 	 * @param mixed $product WooCommerce product object.
@@ -139,10 +165,11 @@ class WooCommerce {
 
 		$price = $this->price_text( $product );
 		if ( '' !== $price ) {
-			$line .= ' — ' . $price;
+			$tax   = $this->tax_note( $product );
+			$line .= ' — ' . $price . ( '' !== $tax ? ' (' . $tax . ')' : '' );
 		}
 
-		$excerpt = trim( wp_strip_all_tags( (string) $product->get_short_description() ) );
+		$excerpt = trim( wp_strip_all_tags( strip_shortcodes( (string) $product->get_short_description() ) ) );
 		if ( '' !== $excerpt ) {
 			$line .= ' — ' . $this->collapse_whitespace( $excerpt );
 		}
@@ -189,7 +216,7 @@ class WooCommerce {
 	 */
 	private function body( WP_Post $post, $product, string $description_html ): string {
 		$title = trim( wp_strip_all_tags( get_the_title( $post ) ) );
-		$short = trim( wp_strip_all_tags( (string) $product->get_short_description() ) );
+		$short = trim( wp_strip_all_tags( do_shortcode( (string) $product->get_short_description() ) ) );
 		$table = 'variable' === $product->get_type() ? $this->variations_table( $product ) : '';
 
 		return Sections::join(
@@ -198,7 +225,7 @@ class WooCommerce {
 					'title'       => '' !== $title ? '# ' . str_replace( array( "\r", "\n" ), ' ', $title ) : '',
 					'summary'     => '' !== $short ? $this->blockquote( $short ) : '',
 					'description' => $this->converter->convert( $this->extractor->clean( $description_html ) ),
-					'variations'  => '' !== $table ? "## Variations\n\n" . $table : '',
+					'variations'  => '' !== $table ? '## ' . __( 'Variations', 'llmark' ) . "\n\n" . $table : '',
 				),
 				$post
 			)
@@ -238,14 +265,16 @@ class WooCommerce {
 		}
 
 		$attribute_keys = $this->variation_attribute_keys( $variations );
-		$header         = array_merge( $this->attribute_labels( $attribute_keys ), array( 'SKU', 'Price', 'Stock' ) );
+		$tax            = $this->tax_note( $product );
+		$price_label    = __( 'Price', 'llmark' ) . ( '' !== $tax ? ' (' . $tax . ')' : '' );
+		$header         = array_merge( $this->attribute_labels( $attribute_keys, $product ), array( __( 'SKU', 'llmark' ), $price_label, __( 'Stock', 'llmark' ) ) );
 
 		$rows = array();
 		foreach ( $variations as $variation ) {
 			$attributes = (array) $variation->get_attributes();
 			$cells      = array();
 			foreach ( $attribute_keys as $key ) {
-				$cells[] = $this->cell( (string) ( $attributes[ $key ] ?? '' ) );
+				$cells[] = $this->cell( $this->attribute_value( $key, (string) ( $attributes[ $key ] ?? '' ) ) );
 			}
 			$cells[] = $this->cell( (string) $variation->get_sku() );
 			$cells[] = $this->cell( trim( wp_strip_all_tags( (string) $variation->get_price() ) ) );
@@ -279,20 +308,42 @@ class WooCommerce {
 	}
 
 	/**
-	 * Humanise variation attribute keys (`attribute_pa_color` → `Color`).
+	 * Attribute names as the store wrote them (`pa_color` → `Colour`).
 	 *
-	 * @param string[] $keys Raw attribute keys.
+	 * @param string[] $keys    Raw attribute keys.
+	 * @param mixed    $product Variable product, which holds the names of its own attributes.
 	 * @return string[]
 	 */
-	private function attribute_labels( array $keys ): array {
+	private function attribute_labels( array $keys, $product ): array {
 		return array_map(
-			static function ( string $key ): string {
-				$key = preg_replace( '/^attribute_/', '', $key ) ?? $key;
-				$key = preg_replace( '/^pa_/', '', $key ) ?? $key;
-				return ucwords( str_replace( array( '-', '_' ), ' ', $key ) );
-			},
+			fn ( string $key ): string => (string) wc_attribute_label( $this->attribute_name( $key ), $product ),
 			$keys
 		);
+	}
+
+	/**
+	 * A variation's attribute value as the store wrote it: global attributes
+	 * keep the term slug there, a product's own ones the text itself.
+	 *
+	 * @param string $key   Raw attribute key.
+	 * @param string $value Stored value.
+	 */
+	private function attribute_value( string $key, string $value ): string {
+		$taxonomy = $this->attribute_name( $key );
+		if ( '' === $value || ! taxonomy_exists( $taxonomy ) ) {
+			return $value;
+		}
+		$term = get_term_by( 'slug', $value, $taxonomy );
+		return $term instanceof WP_Term ? $term->name : $value;
+	}
+
+	/**
+	 * An attribute key without the prefix WooCommerce gives it in forms.
+	 *
+	 * @param string $key Raw attribute key.
+	 */
+	private function attribute_name( string $key ): string {
+		return preg_replace( '/^attribute_/', '', $key ) ?? $key;
 	}
 
 	/**
@@ -369,6 +420,20 @@ class WooCommerce {
 	 */
 	private function prices_include_tax(): ?bool {
 		return wc_tax_enabled() ? wc_prices_include_tax() : null;
+	}
+
+	/**
+	 * Whether the prices of a product include tax, in words, or empty when it
+	 * is not taxed. Not WooCommerce's price suffix: that one describes the prices
+	 * as displayed, and these are the stored ones.
+	 *
+	 * @param mixed $product Product object.
+	 */
+	private function tax_note( $product ): string {
+		if ( ! $product->is_taxable() ) {
+			return '';
+		}
+		return wc_prices_include_tax() ? __( 'incl. tax', 'llmark' ) : __( 'excl. tax', 'llmark' );
 	}
 
 	/**

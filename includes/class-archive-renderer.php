@@ -95,10 +95,25 @@ final class Archive_Renderer {
 	}
 
 	/**
+	 * The queried object of the current archive. WooCommerce puts the shop page
+	 * there on the product archive, where WordPress has the post type.
+	 *
+	 * @return mixed
+	 */
+	public function queried_archive() {
+		$object = get_queried_object();
+		if ( ! $object instanceof WP_Post || ! is_post_type_archive() ) {
+			return $object;
+		}
+		$post_types = (array) get_query_var( 'post_type' );
+		return get_post_type_object( (string) reset( $post_types ) );
+	}
+
+	/**
 	 * The canonical HTML URL of the current archive.
 	 */
 	public function canonical_url(): string {
-		$object = get_queried_object();
+		$object = $this->queried_archive();
 
 		if ( $object instanceof WP_Term ) {
 			$link = get_term_link( $object );

@@ -470,7 +470,7 @@ final class Router {
 			return false;
 		}
 		if ( is_category() || is_tag() || is_tax() || is_post_type_archive() ) {
-			return $this->eligibility->is_archive_eligible( get_queried_object() );
+			return $this->eligibility->is_archive_eligible( $this->archive_renderer->queried_archive() );
 		}
 		return is_home() || is_archive();
 	}

@@ -36,6 +36,7 @@ final class EligibilityTest extends TestCase {
 			}
 		);
 		Functions\when( 'get_post_meta' )->justReturn( '' );
+		Functions\when( 'did_action' )->justReturn( 0 );
 		// apply_filters returns the value being filtered (2nd arg).
 		Functions\when( 'apply_filters' )->returnArg( 2 );
 	}
@@ -200,6 +201,40 @@ final class EligibilityTest extends TestCase {
 		);
 		$this->make_post( 'post' );
 		$this->assertTrue( $this->eligibility()->is_eligible( 7 ) );
+	}
+
+	/**
+	 * @dataProvider wp_robots_cases
+	 */
+	public function test_wp_robots_noindex_blocks_the_viewed_post( int $queried_id, bool $respect, bool $expected ): void {
+		$this->make_post( 'post', 7 );
+		Functions\when( 'did_action' )->justReturn( 1 );
+		Functions\when( 'is_singular' )->justReturn( true );
+		Functions\when( 'get_queried_object_id' )->justReturn( $queried_id );
+		Functions\when( 'get_option' )->alias(
+			static function ( string $name, $default_value = false ) use ( $respect ) {
+				if ( Options::OPTION_KEY === $name ) {
+					return array( 'respect_noindex' => $respect );
+				}
+				return 'blog_public' === $name ? '1' : $default_value;
+			}
+		);
+		Functions\when( 'apply_filters' )->alias(
+			static fn ( $hook, $value ) => 'wp_robots' === $hook ? array( 'noindex' => true ) : $value
+		);
+
+		$this->assertSame( $expected, $this->eligibility()->is_eligible( 7 ) );
+	}
+
+	/**
+	 * @return array<string,array{0:int,1:bool,2:bool}>
+	 */
+	public static function wp_robots_cases(): array {
+		return array(
+			'the post on screen'       => array( 7, true, false ),
+			'an entry of another page' => array( 9, true, true ),
+			'noindex not respected'    => array( 7, false, true ),
+		);
 	}
 
 	public function test_filter_can_force_ineligible(): void {
