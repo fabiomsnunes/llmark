@@ -105,6 +105,7 @@ No. LLMark sends no data to any external service.
 * Fix: product frontmatter says whether prices include tax (`prices_include_tax`), and product lists show every price on that same basis.
 * Fix: `/page.md/` redirects to `/page.md`.
 * Fix: uninstalling removes all the cached data.
+* Thanks to [Marco Almeida (@webdados)](https://profiles.wordpress.org/webdados/) for testing LLMark on a WooCommerce store and reporting the issues fixed in this release.
 
 = 1.0.1 =
 * Fix: Markdown was plain text without headings, links or tables, because the bundled converter was not loading.
