@@ -4,7 +4,7 @@ Tags: markdown, llms-txt, ai, woocommerce, llm
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,16 @@ Which post types are exposed is set on the Settings screen, so the common case n
 No. LLMark sends no data to any external service.
 
 == Changelog ==
+
+= 1.1.1 =
+* Fix: cached Markdown could show one visitor's data to another when a page prints something from a cookie or the URL. The cache is now only used for requests without cookies, form data or extra URL parameters.
+* Fix: the shop page has a `.md` URL and a discovery link again on current versions of WooCommerce.
+* Fix: product descriptions keep their paragraphs, and shortcodes are expanded.
+* Fix: the variations table shows attribute labels and term names instead of slugs, and its headings are translatable.
+* Fix: prices in the variations table and in product lists say whether they include tax.
+* Fix: `noindex` added by code with the `wp_robots` filter is respected.
+* Fix: opening a later page of a post split with page breaks no longer replaces the Markdown of the whole post.
+* Thanks to [Marco Almeida (@webdados)](https://profiles.wordpress.org/webdados/) for reporting these issues and testing the fixes.
 
 = 1.1.0 =
 * New: categories, tags, brands, other public taxonomies and the shop have `.md` URLs, with pagination and discovery links.
